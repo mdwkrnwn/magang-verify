@@ -4,10 +4,10 @@ $base = url('/');
 $active = 'users';
 $selectedRoleLabel = $roleLabels[$selectedRole] ?? 'Pengguna';
 $roleTheme = [
-    'mahasiswa' => ['icon' => '🎓', 'accent' => 'blue', 'description' => 'Kelola akun dan status mahasiswa'],
-    'dosen' => ['icon' => '👨‍🏫', 'accent' => 'emerald', 'description' => 'Kelola akun dosen dan data akses'],
-    'koordinator_magang' => ['icon' => '📋', 'accent' => 'indigo', 'description' => 'Kelola akun koordinator magang'],
-    'tendik' => ['icon' => '🗂️', 'accent' => 'amber', 'description' => 'Kelola akun tenaga kependidikan'],
+    'mahasiswa' => ['icon' => 'graduation-cap', 'accent' => 'blue', 'description' => 'Kelola akun dan status mahasiswa'],
+    'dosen' => ['icon' => 'presentation', 'accent' => 'emerald', 'description' => 'Kelola akun dosen dan data akses'],
+    'koordinator_magang' => ['icon' => 'clipboard-list', 'accent' => 'indigo', 'description' => 'Kelola akun koordinator magang'],
+    'tendik' => ['icon' => 'folder-kanban', 'accent' => 'amber', 'description' => 'Kelola akun tenaga kependidikan'],
 ];
 $theme = $roleTheme[$selectedRole] ?? $roleTheme['mahasiswa'];
 $accentClasses = [
@@ -55,7 +55,13 @@ $buildPageUrl = static function (int $page) use ($selectedRole, $filters): strin
                     <div class="flex flex-wrap gap-2">
                         <a href="<?= e(url('/dashboard/tendik/users')) ?>"
                             class="inline-flex items-center justify-center gap-2 px-4 py-3 text-sm font-semibold text-gray-700 transition bg-white border border-gray-200 rounded-xl hover:bg-gray-50">
-                            <span aria-hidden="true">←</span> Kembali
+                            <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none"
+                                stroke="currentColor" stroke-width="2" stroke-linecap="round"
+                                stroke-linejoin="round" aria-hidden="true">
+                                <path d="m15 18-6-6 6-6" />
+                                <path d="M20 12H9" />
+                            </svg>
+                            Kembali
                         </a>
                         <a href="<?= e(url('/dashboard/tendik/users/create') . '?role=' . rawurlencode($selectedRole)) ?>"
                             class="inline-flex items-center justify-center gap-2 px-5 py-3 text-sm font-semibold text-white transition bg-blue-600 shadow-sm rounded-xl hover:bg-blue-700">
@@ -82,17 +88,34 @@ $buildPageUrl = static function (int $page) use ($selectedRole, $filters): strin
                 <div class="grid grid-cols-1 gap-5 sm:grid-cols-2 xl:grid-cols-4">
                     <?php foreach ($roles as $role): ?>
                         <?php
-                        $cardTheme = $roleTheme[$role] ?? ['icon' => '👤', 'accent' => 'blue', 'description' => 'Kelola akun pengguna'];
+                        $cardTheme = $roleTheme[$role] ?? ['icon' => 'user-round', 'accent' => 'blue', 'description' => 'Kelola akun pengguna'];
                         $classes = $accentClasses[$cardTheme['accent']];
                         $stats = $roleStats[$role] ?? ['total' => 0, 'active' => 0, 'inactive' => 0];
                         ?>
                         <a href="<?= e(url('/dashboard/tendik/users') . '?role=' . rawurlencode($role)) ?>"
                             class="group block p-6 transition duration-200 bg-white border border-gray-100 shadow-sm rounded-2xl hover:-translate-y-1 hover:shadow-md <?= e($classes['border']) ?>">
                             <div class="flex items-start justify-between">
-                                <span class="inline-flex items-center justify-center w-12 h-12 text-2xl rounded-xl <?= e($classes['icon']) ?>">
-                                    <?= e($cardTheme['icon']) ?>
+                                <span class="inline-flex items-center justify-center w-12 h-12 rounded-xl <?= e($classes['icon']) ?>">
+                                    <?php
+                                    $roleIconSvg = match ($cardTheme['icon']) {
+                                        'graduation-cap' => '<path d="m2 10 10-5 10 5-10 5-10-5Z"/><path d="M6 12v5c3.5 2.5 8.5 2.5 12 0v-5"/><path d="M22 10v6"/>',
+                                        'presentation' => '<rect x="3" y="4" width="18" height="13" rx="2"/><path d="M12 17v4m-4 0h8M7 13l3-3 2 2 4-5"/>',
+                                        'clipboard-list' => '<rect x="5" y="4" width="14" height="17" rx="2"/><path d="M9 4V3h6v1M9 10h6m-6 4h6m-6 4h3"/>',
+                                        'folder-kanban' => '<path d="M3 7a2 2 0 0 1 2-2h5l2 2h7a2 2 0 0 1 2 2v10H3V7Z"/><path d="M8 12v4m4-6v6m4-3v3"/>',
+                                        default => '<circle cx="12" cy="8" r="4"/><path d="M5 21v-2a7 7 0 0 1 14 0v2"/>',
+                                    };
+                                    ?>
+                                    <svg xmlns="http://www.w3.org/2000/svg" class="h-6 w-6" viewBox="0 0 24 24"
+                                        fill="none" stroke="currentColor" stroke-width="1.8"
+                                        stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                                        <?= $roleIconSvg ?>
+                                    </svg>
                                 </span>
-                                <span class="text-gray-300 transition group-hover:translate-x-1 group-hover:text-gray-500"></span>
+                                <svg class="w-5 h-5 text-gray-300 transition group-hover:translate-x-1 group-hover:text-blue-600"
+                                    viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"
+                                    stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                                    <path d="m9 18 6-6-6-6" />
+                                </svg>
                             </div>
                             <h2 class="mt-5 text-lg font-semibold text-gray-900"><?= e($roleLabels[$role] ?? $role) ?></h2>
                             <p class="mt-1 text-sm text-gray-500"><?= e($cardTheme['description']) ?></p>
@@ -135,8 +158,16 @@ $buildPageUrl = static function (int $page) use ($selectedRole, $filters): strin
                     <form method="GET" action="<?= e(url('/dashboard/tendik/users')) ?>"
                         class="grid grid-cols-1 gap-3 sm:grid-cols-[minmax(0,1fr)_220px_auto_auto]">
                         <input type="hidden" name="role" value="<?= e($selectedRole) ?>">
-                        <input type="search" name="search" value="<?= e($filters['search']) ?>"
-                            placeholder="Cari nama atau ID login..."
+                        <input
+                            type="search"
+                            name="search"
+                            value="<?= e($filters['search']) ?>"
+                            placeholder="<?= e(match ($selectedRole) {
+                                                'mahasiswa' => 'Cari nama atau NIM...',
+                                                'dosen', 'koordinator_magang' => 'Cari nama atau NIDN...',
+                                                'tendik' => 'Cari nama atau NIP...',
+                                                default => 'Cari nama pengguna...',
+                                            }) ?>"
                             class="w-full px-4 py-3 text-sm bg-white border border-gray-200 outline-none rounded-xl placeholder:text-gray-400 focus:border-blue-500 focus:ring-2 focus:ring-blue-100">
                         <select name="status" class="w-full px-4 py-3 text-sm text-gray-700 bg-white border border-gray-200 outline-none rounded-xl focus:border-blue-500 focus:ring-2 focus:ring-blue-100">
                             <option value="">Semua status</option>
@@ -163,7 +194,14 @@ $buildPageUrl = static function (int $page) use ($selectedRole, $filters): strin
                             <thead class="bg-gray-50/80">
                                 <tr class="text-left">
                                     <th class="px-6 py-4 text-xs font-semibold tracking-wider text-gray-500 uppercase">Nama Pengguna</th>
-                                    <th class="px-6 py-4 text-xs font-semibold tracking-wider text-gray-500 uppercase">ID Login</th>
+                                    <th class="px-6 py-4 text-xs font-semibold tracking-wider text-gray-500 uppercase">
+                                        <?= match ($selectedRole) {
+                                            'mahasiswa' => 'NIM',
+                                            'dosen', 'koordinator_magang' => 'NIDN',
+                                            'tendik' => 'NIP',
+                                            default => 'Nomor Induk',
+                                        } ?>
+                                    </th>
                                     <th class="px-6 py-4 text-xs font-semibold tracking-wider text-gray-500 uppercase">Status Akun</th>
                                     <th class="px-6 py-4 text-xs font-semibold tracking-wider text-gray-500 uppercase">Aksi</th>
                                 </tr>
@@ -208,7 +246,14 @@ $buildPageUrl = static function (int $page) use ($selectedRole, $filters): strin
                                 <?php else: ?>
                                     <tr>
                                         <td colspan="4" class="px-6 py-16 text-center">
-                                            <div class="text-3xl">🔎</div>
+                                            <div class="inline-flex items-center justify-center w-12 h-12 rounded-full bg-blue-50 text-blue-500">
+                                                <svg class="w-6 h-6" viewBox="0 0 24 24" fill="none"
+                                                    stroke="currentColor" stroke-width="1.8" stroke-linecap="round"
+                                                    stroke-linejoin="round" aria-hidden="true">
+                                                    <circle cx="11" cy="11" r="7" />
+                                                    <path d="m20 20-4-4" />
+                                                </svg>
+                                            </div>
                                             <h3 class="mt-3 text-sm font-semibold text-gray-900">Pengguna tidak ditemukan</h3>
                                             <p class="mt-1 text-sm text-gray-500">Coba ubah kata pencarian atau filter status.</p>
                                         </td>

@@ -95,7 +95,10 @@ $previewUrl = url(
                 <section class="bg-white border border-slate-200 rounded-2xl p-5 shadow-sm">
                     <div class="flex items-center gap-3 mb-5">
                         <div class="w-11 h-11 rounded-xl bg-blue-50 text-blue-600 flex items-center justify-center">
-                            <i class="fa-regular fa-user text-lg"></i>
+                            <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                                <path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2" />
+                                <circle cx="12" cy="7" r="4" />
+                            </svg>
                         </div>
 
                         <div>
@@ -135,8 +138,11 @@ $previewUrl = url(
                 <!-- Informasi Magang -->
                 <section class="bg-white border border-slate-200 rounded-2xl p-5 shadow-sm">
                     <div class="flex items-center gap-3 mb-5">
-                        <div class="w-11 h-11 rounded-xl bg-emerald-50 text-emerald-600 flex items-center justify-center">
-                            <i class="fa-regular fa-building text-lg"></i>
+                        <div class="w-11 h-11 rounded-xl bg-blue-50 text-blue-600 flex items-center justify-center">
+                            <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                                <rect x="3" y="3" width="18" height="18" rx="2" />
+                                <path d="M9 21V9h6v12M8 7h.01M12 7h.01M16 7h.01M8 12h.01M16 12h.01" />
+                            </svg>
                         </div>
 
                         <div>
@@ -241,7 +247,9 @@ $previewUrl = url(
                         target="_blank"
                         rel="noopener"
                         class="inline-flex items-center justify-center gap-2 px-4 py-2 rounded-xl bg-blue-600 text-white text-sm font-semibold hover:bg-blue-700">
-                        <i class="fa-solid fa-up-right-from-square"></i>
+                        <svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                            <path d="M7 17 17 7M7 7h10v10" />
+                        </svg>
                         Buka PDF
                     </a>
                 </div>
@@ -260,8 +268,11 @@ $previewUrl = url(
         <section class="mt-6 bg-white border border-slate-200 rounded-2xl p-5 shadow-sm">
 
             <div class="flex items-center gap-3 mb-5">
-                <div class="w-11 h-11 rounded-xl bg-amber-50 text-amber-600 flex items-center justify-center">
-                    <i class="fa-solid fa-clipboard-check text-lg"></i>
+                <div class="w-11 h-11 rounded-xl bg-blue-50 text-blue-600 flex items-center justify-center">
+                    <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                        <rect x="5" y="4" width="14" height="17" rx="2" />
+                        <path d="M9 4.5V3h6v1.5M8 11h8M8 15h4m2.5 1.5 1.5 1.5 3-3" />
+                    </svg>
                 </div>
 
                 <div>
@@ -321,7 +332,10 @@ $previewUrl = url(
 
                                 <div class="h-full border-2 border-slate-200 rounded-xl p-4 peer-checked:border-emerald-500 peer-checked:bg-emerald-50 hover:border-emerald-300 transition">
                                     <div class="flex items-center gap-2 text-emerald-700 font-semibold">
-                                        <i class="fa-solid fa-circle-check"></i>
+                                        <svg class="h-5 w-5 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                                            <circle cx="12" cy="12" r="9" />
+                                            <path d="m8 12 2.5 2.5L16 9" />
+                                        </svg>
                                         Terima
                                     </div>
 
@@ -340,10 +354,12 @@ $previewUrl = url(
 
                                 <div class="h-full border-2 border-slate-200 rounded-xl p-4 peer-checked:border-amber-500 peer-checked:bg-amber-50 hover:border-amber-300 transition">
                                     <div class="flex items-center gap-2 text-amber-700 font-semibold">
-                                        <i class="fa-solid fa-rotate"></i>
+                                        <svg class="h-5 w-5 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                                            <path d="M20 7v5h-5M4 17v-5h5" />
+                                            <path d="M5.6 9A7 7 0 0 1 17.5 6.5L20 12M4 12l2.5 5.5A7 7 0 0 0 18.4 15" />
+                                        </svg>
                                         Minta Revisi
                                     </div>
-
                                     <p class="text-xs text-slate-500 mt-2">
                                         Laporan perlu diperbaiki oleh mahasiswa.
                                     </p>
@@ -359,7 +375,10 @@ $previewUrl = url(
 
                                 <div class="h-full border-2 border-slate-200 rounded-xl p-4 peer-checked:border-rose-500 peer-checked:bg-rose-50 hover:border-rose-300 transition">
                                     <div class="flex items-center gap-2 text-rose-700 font-semibold">
-                                        <i class="fa-solid fa-circle-xmark"></i>
+                                        <svg class="h-5 w-5 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                                            <circle cx="12" cy="12" r="9" />
+                                            <path d="m9 9 6 6m0-6-6 6" />
+                                        </svg>
                                         Tolak
                                     </div>
 
@@ -368,7 +387,6 @@ $previewUrl = url(
                                     </p>
                                 </div>
                             </label>
-
                         </div>
                     </div>
 
@@ -393,7 +411,6 @@ $previewUrl = url(
                     </div>
 
                     <div class="flex flex-col sm:flex-row justify-end gap-3">
-
                         <a
                             href="<?= $e(url('/dashboard/dosen/verifikasi-laporan')) ?>"
                             class="px-5 py-3 rounded-xl border border-slate-200 text-slate-600 text-sm font-semibold text-center hover:bg-slate-50">
@@ -406,13 +423,9 @@ $previewUrl = url(
                             class="px-6 py-3 rounded-xl bg-blue-600 text-white text-sm font-semibold hover:bg-blue-700">
                             Simpan Keputusan
                         </button>
-
                     </div>
-
                 </form>
-
             <?php else: ?>
-
                 <div class="rounded-xl bg-slate-50 border border-slate-200 p-4">
                     <p class="font-semibold text-slate-700 text-sm">
                         Laporan sudah tidak menunggu pemeriksaan dosen.
@@ -424,10 +437,7 @@ $previewUrl = url(
                         </p>
                     <?php endif; ?>
                 </div>
-
             <?php endif; ?>
-
         </section>
-
     </div>
 </main>
