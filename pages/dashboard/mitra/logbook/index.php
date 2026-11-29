@@ -4,7 +4,7 @@ $active = 'logbook'; ?>
 <html lang="id"><?php include __DIR__ . '/../../../../components/dashboard/mitra/Head.php'; ?>
 
 <body class="bg-slate-50 font-[Poppins] text-gray-900 overflow-x-hidden"><?php include __DIR__ . '/../../../../components/dashboard/mitra/Sidebar.php'; ?> <?php include __DIR__ . '/../../../../components/dashboard/shared/Header.php'; ?>
-    <main class="min-h-screen pt-20 bg-slate-50 lg:ml-64">
+    <main class="min-h-screen mt-16 bg-slate-50 lg:ml-64">
         <div class="px-4 py-6 mx-auto sm:px-6 sm:py-8 lg:px-8 max-w-8xl">
             <div class="px-4 py-6 mx-auto sm:px-6 sm:py-8 lg:px-8 max-w-8xl">
                 <h1 class="text-2xl font-bold text-gray-900 sm:text-3xl">Logbook Mahasiswa</h1>
@@ -19,7 +19,7 @@ $active = 'logbook'; ?>
                                             <p class="mt-1 text-xs text-gray-500">Minggu <?= e($item['minggu_ke']) ?> · <?= e(date('d M Y', strtotime($item['tanggal_mulai']))) ?> – <?= e(date('d M Y', strtotime($item['tanggal_selesai']))) ?></p>
                                         </div><span class="px-3 py-1.5 text-xs font-medium text-amber-700 bg-amber-50 rounded-full">Belum ditandatangani</span>
                                     </div>
-                                </a><?php endforeach; ?></div><?php else: ?><div class="p-10 text-center text-sm text-gray-400">Tidak ada logbook yang menunggu tanda tangan.</div><?php endif; ?>
+                                </a><?php endforeach; ?></div><?php else: ?><div class="p-10 text-sm text-center text-gray-400">Tidak ada logbook yang menunggu tanda tangan.</div><?php endif; ?>
                 </section>
             </div>
     </main>

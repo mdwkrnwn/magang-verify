@@ -37,13 +37,6 @@ $menuItems = [
         'key' => 'logbook',
         'icon' => '<path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M7 3h8l4 4v14H7a2 2 0 01-2-2V5a2 2 0 012-2Zm8 0v5h4M9 13h6M9 17h6"/>',
     ],
-    // [
-    //     'label' => 'Monitoring & Penilaian',
-    //     'url' => '/dashboard/dosen/monitoring',
-    //     'key' => 'monitoring',
-    //     'icon' => '<path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 19V5a2 2 0 012-2h2a2 2 0 012 2v14M5 19v-8a2 2 0 012-2h2m6 10v-5a2 2 0 012-2h2M3 21h18"/>',
-    // ],
-
 ];
 
 ?>
@@ -122,7 +115,6 @@ $menuItems = [
     </nav>
 
 </aside>
-
 
 <!-- Overlay -->
 <div

@@ -338,7 +338,7 @@ $routes = [
         'method' => 'index',
     ],
 
-    
+    // 
 
     '/dashboard/dosen/monitoring' => [
         'controller' => DosenMonitoringController::class,
@@ -1357,12 +1357,21 @@ function route(string $uri): ?array
     */
 
     if (preg_match('#^/dashboard/mitra/logbook/detail/(\d+)$#', $path, $matches)) {
-        (new MitraLogbookController())->detail(['id' => (int) $matches[1]]);
+        MitraAuthMiddleware::check();
+
+        (new MitraLogbookController())->detail([
+            'id' => (int) $matches[1]
+        ]);
         exit;
     }
 
+    // TANDA TANGAN LOGBOOK MITRA
     if (preg_match('#^/dashboard/mitra/logbook/tanda-tangan/(\d+)$#', $path, $matches)) {
-        (new MitraLogbookController())->sign(['id' => (int) $matches[1]]);
+        MitraAuthMiddleware::check();
+
+        (new MitraLogbookController())->sign([
+            'id' => (int) $matches[1]
+        ]);
         exit;
     }
 

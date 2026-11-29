@@ -545,139 +545,238 @@ class Logbook
         }
     }
 
+
     public function signWeek(
         int $weekId,
         int $identityId,
         string $role,
-        string $signatureData,
-        ?int $actorUserId = null
-    ): bool
-    {
+        string $signatureData
+    ): bool {
         global $pdo;
 
         if (!in_array($role, [self::STUDENT, self::PARTNER, self::LECTURER], true)) {
             throw new RuntimeException('Peran tidak dapat menandatangani logbook.');
         }
 
+        // Ambil data logbook berdasarkan identitas dan peran aktor.
         $week = $role === self::STUDENT
             ? $this->getWeek($weekId, $identityId)
             : $this->getWeekForRole($weekId, $identityId, $role);
 
         if (!$week) {
-            throw new RuntimeException('Minggu logbook tidak ditemukan atau Anda tidak berhak mengaksesnya.');
+            throw new RuntimeException(
+                'Minggu logbook tidak ditemukan atau Anda tidak berhak mengaksesnya.'
+            );
         }
 
+        // Validasi tanda tangan dan alur persetujuan.
         $this->assertSignatureData($signatureData);
         $this->assertSignatureWorkflow($week, $role);
 
-        $signerUserId = $role === self::PARTNER ? $actorUserId : $identityId;
-        if ($signerUserId === null || $signerUserId < 1) {
-            throw new RuntimeException('Akun Mitra belum terhubung ke akun pengguna untuk menandatangani logbook.');
-        }
+        // Identitas penanda tangan:
+        // Mahasiswa = users.id
+        // Mitra     = mitra.id
+        // Dosen     = users.id
+        $signerId = $identityId;
 
-        $signaturePath = $this->storeSignature($signatureData, $signerUserId, $weekId, $role);
-        $signatureHash = hash_file('sha256', $this->privateAbsolutePath($signaturePath));
+        // Simpan file tanda tangan.
+        $signaturePath = $this->storeSignature(
+            $signatureData,
+            $signerId,
+            $weekId,
+            $role
+        );
+
+        $signatureHash = hash_file(
+            'sha256',
+            $this->privateAbsolutePath($signaturePath)
+        );
+
         $snapshotHash = (string) ($week['snapshot_hash'] ?? '');
 
+        // Pastikan snapshot versi logbook tersedia.
         if ($snapshotHash === '') {
-            global $pdo;
-            $currentRevision = $pdo->prepare('SELECT id FROM logbook_revisi WHERE logbook_id = :id AND nomor_versi = :version LIMIT 1');
-            $currentRevision->execute(['id' => $weekId, 'version' => $week['versi_terkini']]);
+            $currentRevision = $pdo->prepare(
+                'SELECT id
+             FROM logbook_revisi
+             WHERE logbook_id = :id
+               AND nomor_versi = :version
+             LIMIT 1'
+            );
+
+            $currentRevision->execute([
+                'id' => $weekId,
+                'version' => $week['versi_terkini'],
+            ]);
+
             $revisionId = $currentRevision->fetchColumn();
+
             if ($revisionId === false) {
                 $this->deletePrivateFile($signaturePath);
                 throw new RuntimeException('Versi logbook tidak ditemukan.');
             }
+
             $this->refreshRevisionSnapshot($weekId, (int) $revisionId);
+
             $week['snapshot_hash'] = $this->getCurrentSnapshotHash($weekId);
             $snapshotHash = (string) $week['snapshot_hash'];
         }
 
         $pdo->beginTransaction();
+
         try {
+            // Periksa apakah tahap tanda tangan sudah dilakukan.
             $existing = $pdo->prepare(
-                'SELECT id FROM logbook_tanda_tangan
-                 WHERE revisi_id = (
-                    SELECT id FROM logbook_revisi WHERE logbook_id = :logbook_id AND nomor_versi = :versi
-                 ) AND tahap = :tahap
-                 LIMIT 1'
+                'SELECT id
+             FROM logbook_tanda_tangan
+             WHERE revisi_id = (
+                SELECT id
+                FROM logbook_revisi
+                WHERE logbook_id = :logbook_id
+                  AND nomor_versi = :versi
+             )
+             AND tahap = :tahap
+             LIMIT 1'
             );
+
             $existing->execute([
                 'logbook_id' => $weekId,
                 'versi' => (int) $week['versi_terkini'],
                 'tahap' => $role,
             ]);
+
             if ($existing->fetchColumn() !== false) {
-                throw new RuntimeException('Tahap tanda tangan ini sudah dilakukan untuk versi logbook saat ini.');
+                throw new RuntimeException(
+                    'Tahap tanda tangan ini sudah dilakukan untuk versi logbook saat ini.'
+                );
             }
 
+            // Ambil ID revisi aktif.
             $revisionStmt = $pdo->prepare(
-                'SELECT id FROM logbook_revisi WHERE logbook_id = :logbook_id AND nomor_versi = :versi LIMIT 1'
+                'SELECT id
+             FROM logbook_revisi
+             WHERE logbook_id = :logbook_id
+               AND nomor_versi = :versi
+             LIMIT 1'
             );
-            $revisionStmt->execute(['logbook_id' => $weekId, 'versi' => (int) $week['versi_terkini']]);
+
+            $revisionStmt->execute([
+                'logbook_id' => $weekId,
+                'versi' => (int) $week['versi_terkini'],
+            ]);
+
             $revisionId = $revisionStmt->fetchColumn();
+
             if ($revisionId === false) {
                 throw new RuntimeException('Versi logbook tidak ditemukan.');
             }
 
+            // Simpan tanda tangan.
             $stmt = $pdo->prepare(
                 'INSERT INTO logbook_tanda_tangan
-                    (revisi_id, tahap, penanda_tangan_id, keputusan, signature_path,
-                     signature_hash, snapshot_hash, metadata)
-                 VALUES (:revisi_id, :tahap, :user_id, \'disetujui\', :signature_path,
-                         :signature_hash, :snapshot_hash, :metadata)'
+                (
+                    revisi_id,
+                    tahap,
+                    penanda_tangan_id,
+                    keputusan,
+                    signature_path,
+                    signature_hash,
+                    snapshot_hash,
+                    metadata
+                )
+             VALUES (
+                    :revisi_id,
+                    :tahap,
+                    :signer_id,
+                    \'disetujui\',
+                    :signature_path,
+                    :signature_hash,
+                    :snapshot_hash,
+                    :metadata
+                )'
             );
+
             $stmt->execute([
                 'revisi_id' => (int) $revisionId,
                 'tahap' => $role,
-                'user_id' => $signerUserId,
+                'signer_id' => $signerId,
                 'signature_path' => $signaturePath,
                 'signature_hash' => $signatureHash,
                 'snapshot_hash' => $snapshotHash,
                 'metadata' => json_encode([
                     'role' => $role,
-                    'signed_at' => (new DateTimeImmutable())->format(DateTimeInterface::ATOM),
+                    'signed_at' => (new DateTimeImmutable())->format(
+                        DateTimeInterface::ATOM
+                    ),
                     'ip' => $_SERVER['REMOTE_ADDR'] ?? null,
-                    'user_agent' => mb_substr((string) ($_SERVER['HTTP_USER_AGENT'] ?? ''), 0, 500),
+                    'user_agent' => mb_substr(
+                        (string) ($_SERVER['HTTP_USER_AGENT'] ?? ''),
+                        0,
+                        500
+                    ),
                 ], JSON_UNESCAPED_SLASHES),
             ]);
 
+            // Tentukan status berikutnya.
             $nextStatus = match ($role) {
                 self::STUDENT => 'menunggu_mitra',
                 self::PARTNER => 'menunggu_dosen',
                 self::LECTURER => 'disetujui',
             };
 
+            // Perbarui status logbook mingguan.
             $update = $pdo->prepare(
-                'UPDATE logbook_mingguan SET status = :status, updated_at = CURRENT_TIMESTAMP WHERE id = :id'
+                'UPDATE logbook_mingguan
+             SET status = :status,
+                 updated_at = CURRENT_TIMESTAMP
+             WHERE id = :id'
             );
-            $update->execute(['status' => $nextStatus, 'id' => $weekId]);
 
-            $pdo->commit();
+            $update->execute([
+                'status' => $nextStatus,
+                'id' => $weekId,
+            ]);
 
+            // Tentukan label aktor.
             $label = match ($role) {
                 self::STUDENT => 'mahasiswa',
                 self::PARTNER => 'mitra',
                 self::LECTURER => 'dosen pembimbing',
             };
-            (new AktivitasPengguna())->log(
-                $signerUserId,
-                'Logbook ditandatangani',
-                'Minggu ke-' . $week['minggu_ke'] . ' ditandatangani oleh ' . $label . '.',
-                'logbook',
-                'logbook_mingguan',
-                $weekId
-            );
+
+            /*
+         * AktivitasPengguna saat ini menggunakan users.id.
+         * Karena Mitra menggunakan mitra.id, jangan kirim ID Mitra
+         * ke pencatatan aktivitas berbasis users.
+         */
+            if ($role !== self::PARTNER) {
+                (new AktivitasPengguna())->log(
+                    $signerId,
+                    'Logbook ditandatangani',
+                    'Minggu ke-' . $week['minggu_ke']
+                        . ' ditandatangani oleh ' . $label . '.',
+                    'logbook',
+                    'logbook_mingguan',
+                    $weekId
+                );
+            }
+
+            // Commit setelah seluruh proses berhasil.
+            $pdo->commit();
 
             return true;
         } catch (Throwable $e) {
             if ($pdo->inTransaction()) {
                 $pdo->rollBack();
             }
+
+            // Hapus file tanda tangan jika transaksi gagal.
             $this->deletePrivateFile($signaturePath);
+
             throw $e;
         }
     }
+
 
     public function validateDaily(int $dailyId, int $userId, string $role, string $decision, ?string $note = null): bool
     {
@@ -991,21 +1090,49 @@ class Logbook
     public function getCurrentSignatures(int $weekId): array
     {
         global $pdo;
+
         $stmt = $pdo->prepare(
-            'SELECT ltt.*, u.name AS penanda_tangan_nama, u.role AS penanda_tangan_role
-             FROM logbook_tanda_tangan ltt
-             INNER JOIN logbook_revisi lr ON lr.id = ltt.revisi_id
-             INNER JOIN logbook_mingguan lm ON lm.id = lr.logbook_id AND lm.versi_terkini = lr.nomor_versi
-             INNER JOIN users u ON u.id = ltt.penanda_tangan_id
-             WHERE ltt.revisi_id = lr.id AND lm.id = :week_id
-             ORDER BY CASE ltt.tahap WHEN \'mahasiswa\' THEN 1 WHEN \'mitra\' THEN 2 WHEN \'dosen\' THEN 3 ELSE 4 END'
+            'SELECT
+            ltt.*,
+            COALESCE(u.name, m.nama_perusahaan) AS penanda_tangan_nama,
+            CASE
+                WHEN ltt.tahap = \'mitra\' THEN \'mitra\'
+                ELSE u.role
+            END AS penanda_tangan_role
+         FROM logbook_tanda_tangan ltt
+         INNER JOIN logbook_revisi lr
+            ON lr.id = ltt.revisi_id
+         INNER JOIN logbook_mingguan lm
+            ON lm.id = lr.logbook_id
+            AND lm.versi_terkini = lr.nomor_versi
+         LEFT JOIN users u
+            ON ltt.tahap <> \'mitra\'
+            AND u.id = ltt.penanda_tangan_id
+         LEFT JOIN mitra m
+            ON ltt.tahap = \'mitra\'
+            AND m.id = ltt.penanda_tangan_id
+         WHERE lm.id = :week_id
+         ORDER BY
+            CASE ltt.tahap
+                WHEN \'mahasiswa\' THEN 1
+                WHEN \'mitra\' THEN 2
+                WHEN \'dosen\' THEN 3
+                ELSE 4
+            END'
         );
-        $stmt->execute(['week_id' => $weekId]);
+
+        $stmt->execute([
+            'week_id' => $weekId,
+        ]);
+
         $rows = $stmt->fetchAll(PDO::FETCH_ASSOC);
+
         $result = [];
+
         foreach ($rows as $row) {
             $result[$row['tahap']] = $row;
         }
+
         return $result;
     }
 

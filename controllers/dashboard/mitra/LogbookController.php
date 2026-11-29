@@ -43,23 +43,26 @@ class MitraLogbookController
     }
 
     public function sign($params = []): void
-    {
-        $mitraId = MitraAuthMiddleware::currentMitraId();
-        $actorUserId = MitraAuthMiddleware::currentUserId();
-        $this->validatePost();
-        try {
-            $this->model->signWeek(
-                (int) ($params['id'] ?? 0),
-                $mitraId,
-                'mitra',
-                trim((string) ($_POST['signature_data'] ?? '')),
-                $actorUserId
-            );
-            header('Location: ' . url('/dashboard/mitra/logbook/detail/' . (int) $params['id']));
-            exit;
-        } catch (Throwable $e) {
-            http_response_code(422);
-            exit(e($e->getMessage()));
-        }
+{
+    $mitraId = MitraAuthMiddleware::currentMitraId();
+
+    $this->validatePost();
+
+    try {
+        $this->model->signWeek(
+            (int) ($params['id'] ?? 0),
+            $mitraId,
+            'mitra',
+            trim((string) ($_POST['signature_data'] ?? ''))
+        );
+
+        header('Location: ' . url(
+            '/dashboard/mitra/logbook/detail/' . (int) $params['id']
+        ));
+        exit;
+    } catch (Throwable $e) {
+        http_response_code(422);
+        exit(e($e->getMessage()));
     }
+}
 }
