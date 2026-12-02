@@ -3,6 +3,7 @@
 
 
 require_once __DIR__ . '/../config/database.php';
+require_once __DIR__ . '/FormasiDokumen.php';
 
 final class KoordinatorLowongan
 {
@@ -115,6 +116,7 @@ final class KoordinatorLowongan
      */
     public function create(array $data, int $userId): int
     {
+        global $pdo;
         $sql = "
             INSERT INTO formasi_magang (
                 mitra_id,
@@ -151,29 +153,38 @@ final class KoordinatorLowongan
             RETURNING id
         ";
 
-        $stmt = $this->db->prepare($sql);
-        $stmt->execute([
-            ':judul' => $data['judul'],
-            ':deskripsi' => $data['deskripsi'],
-            ':bidang' => $this->nullable($data['bidang']),
-            ':jumlah_kuota' => $data['jumlah_kuota'],
-            ':persyaratan' => $this->nullable($data['persyaratan']),
-            ':lokasi_magang' => $this->nullable($data['lokasi_magang']),
-            ':sistem_kerja' => $data['sistem_kerja'],
-            ':tanggal_mulai' => $data['tanggal_mulai'],
-            ':tanggal_selesai' => $data['tanggal_selesai'],
-            ':tahun_akademik' => $data['tahun_akademik'],
-            ':status' => $data['status'],
-            ':dibuat_oleh' => $userId,
-            ':mitra_id' => $data['mitra_id'],
-        ]);
+        $pdo->beginTransaction();
+        try {
+            $stmt = $this->db->prepare($sql);
+            $stmt->execute([
+                ':judul' => $data['judul'],
+                ':deskripsi' => $data['deskripsi'],
+                ':bidang' => $this->nullable($data['bidang']),
+                ':jumlah_kuota' => $data['jumlah_kuota'],
+                ':persyaratan' => $this->nullable($data['persyaratan']),
+                ':lokasi_magang' => $this->nullable($data['lokasi_magang']),
+                ':sistem_kerja' => $data['sistem_kerja'],
+                ':tanggal_mulai' => $data['tanggal_mulai'],
+                ':tanggal_selesai' => $data['tanggal_selesai'],
+                ':tahun_akademik' => $data['tahun_akademik'],
+                ':status' => $data['status'],
+                ':dibuat_oleh' => $userId,
+                ':mitra_id' => $data['mitra_id'],
+            ]);
 
-        $id = $stmt->fetchColumn();
-
-        if ($id === false) {
-            throw new RuntimeException(
-                'Mitra tidak ditemukan atau sudah dinonaktifkan.'
-            );
+            $id = $stmt->fetchColumn();
+            if ($id === false) {
+                throw new RuntimeException(
+                    'Mitra tidak ditemukan atau sudah dinonaktifkan.'
+                );
+            }
+            (new FormasiDokumen())->synchronize((int) $id, $data);
+            $pdo->commit();
+        } catch (Throwable $e) {
+            if ($pdo->inTransaction()) {
+                $pdo->rollBack();
+            }
+            throw $e;
         }
 
         return (int) $id;
@@ -186,6 +197,7 @@ final class KoordinatorLowongan
 
     public function update(int $id, array $data): bool
     {
+        global $pdo;
         $sql = "
         UPDATE formasi_magang f
         SET
@@ -209,26 +221,34 @@ final class KoordinatorLowongan
           AND :jumlah_kuota_check >= f.jumlah_diterima
     ";
 
-        $stmt = $this->db->prepare($sql);
-
-        $stmt->execute([
-            ':judul' => $data['judul'],
-            ':deskripsi' => $data['deskripsi'],
-            ':bidang' => $this->nullable($data['bidang']),
-            ':jumlah_kuota' => $data['jumlah_kuota'],
-            ':jumlah_kuota_check' => $data['jumlah_kuota'],
-            ':persyaratan' => $this->nullable($data['persyaratan']),
-            ':lokasi_magang' => $this->nullable($data['lokasi_magang']),
-            ':sistem_kerja' => $data['sistem_kerja'],
-            ':tanggal_mulai' => $data['tanggal_mulai'],
-            ':tanggal_selesai' => $data['tanggal_selesai'],
-            ':tahun_akademik' => $data['tahun_akademik'],
-            ':status' => $data['status'],
-            ':id' => $id,
-            ':mitra_id' => $data['mitra_id'],
-        ]);
-
-        return $stmt->rowCount() > 0;
+        $pdo->beginTransaction();
+        try {
+            $stmt = $this->db->prepare($sql);
+            $stmt->execute([
+                ':judul' => $data['judul'],
+                ':deskripsi' => $data['deskripsi'],
+                ':bidang' => $this->nullable($data['bidang']),
+                ':jumlah_kuota' => $data['jumlah_kuota'],
+                ':jumlah_kuota_check' => $data['jumlah_kuota'],
+                ':persyaratan' => $this->nullable($data['persyaratan']),
+                ':lokasi_magang' => $this->nullable($data['lokasi_magang']),
+                ':sistem_kerja' => $data['sistem_kerja'],
+                ':tanggal_mulai' => $data['tanggal_mulai'],
+                ':tanggal_selesai' => $data['tanggal_selesai'],
+                ':tahun_akademik' => $data['tahun_akademik'],
+                ':status' => $data['status'],
+                ':id' => $id,
+                ':mitra_id' => $data['mitra_id'],
+            ]);
+            (new FormasiDokumen())->synchronize($id, $data);
+            $pdo->commit();
+            return true;
+        } catch (Throwable $e) {
+            if ($pdo->inTransaction()) {
+                $pdo->rollBack();
+            }
+            throw $e;
+        }
     }
 
     /**

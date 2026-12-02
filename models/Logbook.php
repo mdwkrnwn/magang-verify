@@ -918,6 +918,65 @@ class Logbook
         return $stmt->fetchAll(PDO::FETCH_ASSOC);
     }
 
+    public function getPendingAbsenceSummary(): array
+    {
+        global $pdo;
+
+        $stmt = $pdo->query(
+            "SELECT pm.id AS penempatan_id,
+                    p.id AS pendaftaran_id,
+                    prof.nim,
+                    u.name AS mahasiswa_nama,
+                    pm.status AS status_penempatan,
+                    pm.tanggal_mulai,
+                    pm.tanggal_selesai,
+                    f.judul,
+                    m.nama_perusahaan,
+                    COUNT(DISTINCT lh.id) FILTER (
+                        WHERE lh.status_kehadiran = 'tidak_hadir'
+                          AND lh.status_validasi = 'menunggu'
+                    ) AS total_hari_menunggu,
+                    jsonb_agg(DISTINCT jsonb_build_object(
+                        'week_id', lm.id,
+                        'minggu_ke', lm.minggu_ke
+                    )) FILTER (
+                        WHERE lh.status_kehadiran = 'tidak_hadir'
+                          AND lh.status_validasi = 'menunggu'
+                    ) AS minggu_menunggu
+             FROM penempatan_magang pm
+             INNER JOIN pendaftaran_magang p ON p.id = pm.pendaftaran_id
+             INNER JOIN profil_mahasiswa prof ON prof.id = p.mahasiswa_id
+             INNER JOIN users u ON u.id = prof.user_id
+             INNER JOIN formasi_magang f ON f.id = p.formasi_id
+             INNER JOIN mitra m ON m.id = f.mitra_id
+             INNER JOIN logbook_mingguan lm ON lm.penempatan_id = pm.id
+             INNER JOIN logbook_harian lh ON lh.logbook_id = lm.id
+             GROUP BY pm.id, p.id, prof.id, u.id, f.id, m.id
+             HAVING COUNT(DISTINCT lh.id) FILTER (
+                 WHERE lh.status_kehadiran = 'tidak_hadir'
+                   AND lh.status_validasi = 'menunggu'
+             ) > 0
+             ORDER BY total_hari_menunggu DESC, pm.tanggal_mulai ASC, pm.id ASC"
+        );
+
+        $items = $stmt->fetchAll(PDO::FETCH_ASSOC);
+        foreach ($items as &$item) {
+            $weeks = json_decode((string) $item['minggu_menunggu'], true, 512, JSON_THROW_ON_ERROR);
+            if (!is_array($weeks)) {
+                throw new UnexpectedValueException('Data minggu antrean validasi tidak valid.');
+            }
+            usort(
+                $weeks,
+                static fn(array $left, array $right): int => (int) $left['minggu_ke'] <=> (int) $right['minggu_ke']
+            );
+            $item['minggu_menunggu'] = $weeks;
+            $item['total_hari_menunggu'] = (int) $item['total_hari_menunggu'];
+        }
+        unset($item);
+
+        return $items;
+    }
+
     public function getLecturerStatistics(int $userId): array
     {
         global $pdo;

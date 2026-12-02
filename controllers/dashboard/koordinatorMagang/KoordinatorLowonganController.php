@@ -4,6 +4,7 @@
 require_once __DIR__ . '/../../../function/Helpers.php';
 require_once __DIR__ . '/../../../middleware/AuthMiddleware.php';
 require_once __DIR__ . '/../../../models/KoordinatorLowongan.php';
+require_once __DIR__ . '/../../../models/FormasiDokumen.php';
 
 final class KoordinatorLowonganController
 {
@@ -44,7 +45,7 @@ final class KoordinatorLowonganController
             'tanggal_selesai' => '',
             'tahun_akademik' => '',
             'status' => 'draft',
-        ];
+        ] + FormasiDokumen::defaultFormValues();
     }
 
     private function readForm(): array
@@ -52,9 +53,8 @@ final class KoordinatorLowonganController
         $form = $this->emptyForm();
 
         foreach ($form as $key => $_) {
-            $form[$key] = trim(
-                (string) ($_POST[$key] ?? '')
-            );
+            $value = $_POST[$key] ?? '';
+            $form[$key] = is_scalar($value) ? trim((string) $value) : '';
         }
 
         return $form;
@@ -150,7 +150,7 @@ final class KoordinatorLowonganController
     {
         error_log(
             'Kesalahan database modul lowongan: '
-            . $e->getMessage()
+                . $e->getMessage()
         );
 
         $sqlState = $e->errorInfo[0] ?? $e->getCode();
@@ -226,20 +226,18 @@ final class KoordinatorLowonganController
 
                     header(
                         'Location: '
-                        . url('/dashboard/koordinator-magang/lowongan?success=created')
+                            . url('/dashboard/koordinator-magang/lowongan?success=created')
                     );
 
                     exit;
-
                 } catch (PDOException $e) {
 
                     $error = $this->dbError($e);
-
                 } catch (Throwable $e) {
 
                     error_log(
                         'Gagal membuat lowongan: '
-                        . $e->getMessage()
+                            . $e->getMessage()
                     );
 
                     $error = 'Lowongan belum dapat dibuat. Silakan coba kembali.';
@@ -313,6 +311,10 @@ final class KoordinatorLowonganController
             $this->emptyForm(),
             $lowongan
         );
+        $form = array_merge(
+            $form,
+            (new FormasiDokumen())->formValuesForFormasi((int) $id)
+        );
 
         $error = null;
 
@@ -342,20 +344,18 @@ final class KoordinatorLowonganController
 
                     header(
                         'Location: '
-                        . url('/dashboard/koordinator-magang/lowongan?success=updated')
+                            . url('/dashboard/koordinator-magang/lowongan?success=updated')
                     );
 
                     exit;
-
                 } catch (PDOException $e) {
 
                     $error = $this->dbError($e);
-
                 } catch (Throwable $e) {
 
                     error_log(
                         'Gagal memperbarui lowongan: '
-                        . $e->getMessage()
+                            . $e->getMessage()
                     );
 
                     $error = $e->getMessage();
@@ -400,7 +400,7 @@ final class KoordinatorLowonganController
         ) {
             header(
                 'Location: '
-                . url('/dashboard/koordinator-magang/lowongan?success=0')
+                    . url('/dashboard/koordinator-magang/lowongan?success=0')
             );
             exit;
         }
@@ -411,22 +411,21 @@ final class KoordinatorLowonganController
 
             header(
                 'Location: '
-                . url('/dashboard/koordinator-magang/lowongan?success='
-                    . ($changed ? 'status_updated' : '0'))
+                    . url('/dashboard/koordinator-magang/lowongan?success='
+                        . ($changed ? 'status_updated' : '0'))
             );
 
             exit;
-
         } catch (PDOException $e) {
 
             error_log(
                 'Gagal mengubah status lowongan: '
-                . $e->getMessage()
+                    . $e->getMessage()
             );
 
             header(
                 'Location: '
-                . url('/dashboard/koordinator-magang/lowongan?success=0')
+                    . url('/dashboard/koordinator-magang/lowongan?success=0')
             );
 
             exit;

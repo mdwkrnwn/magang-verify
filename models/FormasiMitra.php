@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 require_once __DIR__ . '/../config/database.php';
 require_once __DIR__ . '/AktivitasPengguna.php';
+require_once __DIR__ . '/FormasiDokumen.php';
 
 class FormasiMitra
 {
@@ -58,18 +59,28 @@ class FormasiMitra
         if (!in_array($data['status'], ['draft', 'dibuka'], true)) {
             throw new InvalidArgumentException('Formasi baru hanya dapat dibuat sebagai draft atau dibuka.');
         }
-        $stmt = $pdo->prepare(
-            'INSERT INTO formasi_magang
-                (mitra_id, judul, deskripsi, bidang, jumlah_kuota, jumlah_diterima,
-                 persyaratan, lokasi_magang, sistem_kerja, tanggal_mulai,
-                 tanggal_selesai, tahun_akademik, status, dibuat_oleh)
-             VALUES (:mitra_id, :judul, :deskripsi, :bidang, :kuota, 0,
-                     :persyaratan, :lokasi, :sistem, :mulai, :selesai,
-                     :tahun, :status, :user_id)
-             RETURNING id'
-        );
-        $stmt->execute($data + ['mitra_id' => (int) $company['id'], 'user_id' => $actorUserId]);
-        $id = (int) $stmt->fetchColumn();
+        $pdo->beginTransaction();
+        try {
+            $stmt = $pdo->prepare(
+                'INSERT INTO formasi_magang
+                    (mitra_id, judul, deskripsi, bidang, jumlah_kuota, jumlah_diterima,
+                     persyaratan, lokasi_magang, sistem_kerja, tanggal_mulai,
+                     tanggal_selesai, tahun_akademik, status, dibuat_oleh)
+                 VALUES (:mitra_id, :judul, :deskripsi, :bidang, :kuota, 0,
+                         :persyaratan, :lokasi, :sistem, :mulai, :selesai,
+                         :tahun, :status, :user_id)
+                 RETURNING id'
+            );
+            $stmt->execute($data + ['mitra_id' => (int) $company['id'], 'user_id' => $actorUserId]);
+            $id = (int) $stmt->fetchColumn();
+            (new FormasiDokumen())->synchronize($id, $input);
+            $pdo->commit();
+        } catch (Throwable $e) {
+            if ($pdo->inTransaction()) {
+                $pdo->rollBack();
+            }
+            throw $e;
+        }
         $this->logActivity($actorUserId, 'Formasi magang dibuat', 'Formasi ' . $data['judul'] . ' berhasil dibuat.', 'formasi_magang', $id);
         return $id;
     }
@@ -110,6 +121,7 @@ class FormasiMitra
                  WHERE id = :id'
             );
             $stmt->execute($data + ['id' => $formasiId]);
+            (new FormasiDokumen())->synchronize($formasiId, $input);
             $pdo->commit();
             $this->logActivity($actorUserId, 'Formasi magang diperbarui', 'Formasi #' . $formasiId . ' berhasil diperbarui.', 'formasi_magang', $formasiId);
             return $stmt->rowCount() === 1;

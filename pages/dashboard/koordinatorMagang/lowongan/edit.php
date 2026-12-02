@@ -92,6 +92,17 @@ $active = 'lowongan';
                             <label for="persyaratan" class="mb-2 block text-sm font-semibold text-slate-700">Persyaratan Peserta</label>
                             <textarea id="persyaratan" name="persyaratan" rows="4" class="w-full resize-y rounded-xl border border-slate-200 bg-slate-50 px-4 py-3 text-sm leading-6 outline-none transition focus:border-blue-500 focus:bg-white focus:ring-4 focus:ring-blue-500/10"><?= e((string) ($form['persyaratan'] ?? '')) ?></textarea>
                         </div>
+                        <div class="sm:col-span-2 grid grid-cols-1 gap-5 border-t border-slate-100 pt-5 sm:grid-cols-2">
+                            <div>
+                                <label for="dokumen_wajib" class="mb-2 block text-sm font-semibold text-slate-700">Dokumen wajib</label>
+                                <textarea id="dokumen_wajib" name="dokumen_wajib" rows="7" class="w-full resize-y rounded-xl border border-slate-200 bg-slate-50 px-4 py-3 text-sm leading-6 outline-none transition focus:border-blue-500 focus:bg-white focus:ring-4 focus:ring-blue-500/10"><?= e((string) ($form['dokumen_wajib'] ?? '')) ?></textarea>
+                            </div>
+                            <div>
+                                <label for="dokumen_opsional" class="mb-2 block text-sm font-semibold text-slate-700">Dokumen opsional</label>
+                                <textarea id="dokumen_opsional" name="dokumen_opsional" rows="7" class="w-full resize-y rounded-xl border border-slate-200 bg-slate-50 px-4 py-3 text-sm leading-6 outline-none transition focus:border-blue-500 focus:bg-white focus:ring-4 focus:ring-blue-500/10"><?= e((string) ($form['dokumen_opsional'] ?? '')) ?></textarea>
+                            </div>
+                            <p class="text-xs leading-5 text-slate-500 sm:col-span-2">Masukkan satu nama dokumen per baris. Persyaratan yang sudah memiliki pengajuan tidak dapat diubah.</p>
+                        </div>
                     </div>
                 </section>
 

@@ -315,6 +315,23 @@ $isEdit = $mode === 'edit';
 
                 </div>
 
+                <div class="border-t border-slate-100 p-5 sm:p-7">
+                    <div class="mb-6">
+                        <h2 class="font-semibold text-slate-900">Dokumen Persyaratan</h2>
+                        <p class="mt-1 text-sm text-slate-500">Masukkan satu nama dokumen per baris. Persyaratan yang sudah memiliki unggahan tidak dapat diubah atau dihapus.</p>
+                    </div>
+                    <div class="grid grid-cols-1 gap-5 sm:grid-cols-2">
+                        <div>
+                            <label for="dokumen_wajib" class="mb-2 block text-sm font-medium text-slate-700">Wajib diunggah</label>
+                            <textarea id="dokumen_wajib" name="dokumen_wajib" rows="7" class="block w-full resize-y rounded-lg border border-slate-300 bg-white px-3.5 py-3 text-sm leading-6 text-slate-700 outline-none transition focus:border-blue-500 focus:ring-2 focus:ring-blue-100"><?= e((string) ($values['dokumen_wajib'] ?? '')) ?></textarea>
+                        </div>
+                        <div>
+                            <label for="dokumen_opsional" class="mb-2 block text-sm font-medium text-slate-700">Opsional</label>
+                            <textarea id="dokumen_opsional" name="dokumen_opsional" rows="7" class="block w-full resize-y rounded-lg border border-slate-300 bg-white px-3.5 py-3 text-sm leading-6 text-slate-700 outline-none transition focus:border-blue-500 focus:ring-2 focus:ring-blue-100"><?= e((string) ($values['dokumen_opsional'] ?? '')) ?></textarea>
+                        </div>
+                    </div>
+                </div>
+
                 <!-- Form Actions -->
                 <div class="flex flex-col-reverse gap-3 border-t border-slate-100 bg-slate-50/70 px-5 py-5 sm:flex-row sm:justify-end sm:px-7">
 

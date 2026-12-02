@@ -170,7 +170,6 @@ public function getPublicMahasiswa(): array
 public function getFeaturedMahasiswa(int $limit = 3): array
 {
     $limit = max(1, min($limit, 12));
-
     $sql = "
         SELECT
             u.id AS user_id,

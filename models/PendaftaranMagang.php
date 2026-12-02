@@ -1,6 +1,7 @@
 <?php
 
 require_once __DIR__ . '/../config/database.php';
+require_once __DIR__ . '/FormasiDokumen.php';
 
 class PendaftaranMagang
 {
@@ -34,15 +35,56 @@ class PendaftaranMagang
             if ($this->hasActiveApplication($mahasiswaId)) {
                 throw new DomainException('Anda masih memiliki pengajuan magang aktif. Selesaikan atau batalkan pengajuan tersebut sebelum mengajukan formasi lain.');
             }
+            $requirements = (new FormasiDokumen())->ensureDefaults($formasiId);
             $stmt = $pdo->prepare("INSERT INTO pendaftaran_magang (mahasiswa_id, formasi_id, status_persetujuan_dosen, status_respons_mitra, status_pendaftaran) VALUES (:mahasiswa_id, :formasi_id, 'menunggu', 'menunggu', 'menunggu_respons_mitra') RETURNING id");
             $stmt->execute([
                 'mahasiswa_id' => $mahasiswaId,
                 'formasi_id' => $formasiId,
             ]);
             $applicationId = (int)$stmt->fetchColumn();
-            $docStmt = $pdo->prepare('INSERT INTO dokumen_pendaftaran_magang (pendaftaran_id, jenis_dokumen, nama_asli, path_file, mime_type, ukuran_bytes) VALUES (:pendaftaran_id, :jenis, :nama, :path, :mime, :size)');
-            foreach ($documents as $jenis => $doc) {
-                $docStmt->execute(['pendaftaran_id' => $applicationId, 'jenis' => $jenis, 'nama' => $doc['nama_asli'], 'path' => $doc['path_file'], 'mime' => $doc['mime_type'], 'size' => $doc['ukuran_bytes']]);
+            $docStmt = $pdo->prepare(
+                'INSERT INTO dokumen_pendaftaran_magang
+                    (pendaftaran_id, formasi_dokumen_id, jenis_dokumen, nama_asli,
+                     path_file, mime_type, ukuran_bytes)
+                 VALUES (:pendaftaran_id, :formasi_dokumen_id, :jenis, :nama,
+                         :path, :mime, :size)'
+            );
+            $remainingDocuments = $documents;
+            foreach ($requirements as $requirement) {
+                $requirementId = (int) $requirement['id'];
+                $documentKey = (string) $requirementId;
+                if (!array_key_exists($documentKey, $remainingDocuments)) {
+                    $legacyKey = 'legacy_' . FormasiDokumen::kindForName($requirement['nama_dokumen']);
+                    if (array_key_exists($legacyKey, $remainingDocuments)) {
+                        $documentKey = $legacyKey;
+                    }
+                }
+
+                if (!array_key_exists($documentKey, $remainingDocuments)) {
+                    if ($requirement['wajib']) {
+                        throw new DomainException(
+                            $requirement['nama_dokumen'] . ' wajib diunggah.'
+                        );
+                    }
+                    continue;
+                }
+
+                $doc = $remainingDocuments[$documentKey];
+                unset($remainingDocuments[$documentKey]);
+                $docStmt->execute([
+                    'pendaftaran_id' => $applicationId,
+                    'formasi_dokumen_id' => $requirementId,
+                    'jenis' => FormasiDokumen::kindForName($requirement['nama_dokumen']),
+                    'nama' => $doc['nama_asli'],
+                    'path' => $doc['path_file'],
+                    'mime' => $doc['mime_type'],
+                    'size' => $doc['ukuran_bytes'],
+                ]);
+            }
+            if ($remainingDocuments) {
+                throw new DomainException(
+                    'Daftar dokumen berubah. Muat ulang form pengajuan dan unggah kembali dokumen.'
+                );
             }
             $stmt = $pdo->prepare("INSERT INTO riwayat_pendaftaran_magang (pendaftaran_id, status_sebelumnya, status_baru, catatan) VALUES (:id, NULL, 'menunggu_respons_mitra', 'Pengajuan dikirim oleh mahasiswa dan menunggu proses Mitra.')");
             $stmt->execute(['id' => $applicationId]);
@@ -70,9 +112,42 @@ class PendaftaranMagang
         $r = $stmt->fetch();
         if (!$r) return null;
         $r = array_merge($this->formatApplication($r), $r);
-        $docs = $pdo->prepare('SELECT jenis_dokumen, nama_asli, path_file, mime_type, ukuran_bytes FROM dokumen_pendaftaran_magang WHERE pendaftaran_id=:id ORDER BY id');
+        $docs = $pdo->prepare(
+            'SELECT formasi_dokumen_id, jenis_dokumen, nama_asli, path_file,
+                    mime_type, ukuran_bytes
+             FROM dokumen_pendaftaran_magang
+             WHERE pendaftaran_id = :id
+             ORDER BY id'
+        );
         $docs->execute(['id' => $applicationId]);
-        $r['dokumen'] = []; foreach ($docs->fetchAll() as $d) { $r['dokumen'][$d['jenis_dokumen']] = $d['nama_asli']; }
+        $uploadedDocuments = [];
+        $legacyDocuments = [];
+        $r['dokumen'] = [];
+        foreach ($docs->fetchAll(PDO::FETCH_ASSOC) as $document) {
+            $r['dokumen'][$document['jenis_dokumen']] = $document['nama_asli'];
+            if ($document['formasi_dokumen_id'] !== null) {
+                $uploadedDocuments[(int) $document['formasi_dokumen_id']] = $document;
+            } else {
+                $legacyDocuments[$document['jenis_dokumen']] = $document;
+            }
+        }
+
+        $formasiDokumen = new FormasiDokumen();
+        $configuredRequirements = $formasiDokumen->getForFormasi((int) $r['formasi_id']);
+        $requirements = $configuredRequirements
+            ?: $formasiDokumen->getForFormasiOrDefaults((int) $r['formasi_id']);
+        $r['persyaratan_dokumen'] = [];
+        foreach ($requirements as $requirement) {
+            $document = $requirement['id'] !== null
+                ? ($uploadedDocuments[(int) $requirement['id']] ?? null)
+                : ($legacyDocuments[$requirement['jenis_dokumen']] ?? null);
+            $r['persyaratan_dokumen'][] = [
+                'nama_dokumen' => $requirement['nama_dokumen'],
+                'wajib' => $requirement['wajib'],
+                'nama_file' => $document['nama_asli'] ?? null,
+                'diunggah' => $document !== null,
+            ];
+        }
         $history = $pdo->prepare('SELECT status_baru, catatan, waktu_perubahan FROM riwayat_pendaftaran_magang WHERE pendaftaran_id=:id ORDER BY waktu_perubahan');
         $history->execute(['id' => $applicationId]);
         $historyRows = $history->fetchAll();

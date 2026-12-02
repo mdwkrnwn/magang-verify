@@ -38,6 +38,7 @@ class KoordinatorMagangLogbookController
     public function index(): void
     {
         $userId = $this->userId();
+        $summaryItems = $this->model->getPendingAbsenceSummary();
         $items = $this->model->getReviewQueue($userId, 'koordinator_magang');
         require __DIR__ . '/../../../pages/dashboard/koordinatorMagang/logbook/index.php';
     }

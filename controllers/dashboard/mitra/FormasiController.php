@@ -5,6 +5,7 @@ declare(strict_types=1);
 require_once __DIR__ . '/../../../function/Helpers.php';
 require_once __DIR__ . '/../../../middleware/MitraAuthMiddleware.php';
 require_once __DIR__ . '/../../../models/FormasiMitra.php';
+require_once __DIR__ . '/../../../models/FormasiDokumen.php';
 
 class MitraFormasiController
 {
@@ -90,10 +91,20 @@ class MitraFormasiController
             'tahun_akademik' => '',
             'status' => 'draft',
         ];
+        $values = array_merge(
+            FormasiDokumen::defaultFormValues(),
+            $values,
+            $formasi ? (new FormasiDokumen())->formValuesForFormasi((int) $formasi['id']) : []
+        );
 
         if (($_SERVER['REQUEST_METHOD'] ?? 'GET') === 'POST') {
             $this->validatePost();
             $values = array_merge($values, $_POST);
+            foreach (['dokumen_wajib', 'dokumen_opsional'] as $field) {
+                if (isset($values[$field]) && !is_string($values[$field])) {
+                    $values[$field] = '';
+                }
+            }
             try {
                 if ($mode === 'create') {
                     $model->create($mitraId, $_POST, $actorUserId);

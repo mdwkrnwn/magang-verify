@@ -9,6 +9,7 @@ $apacheStorageRules = file_get_contents(__DIR__ . '/../storage/.htaccess');
 $reportController = file_get_contents(__DIR__ . '/../controllers/dashboard/mahasiswa/LaporanController.php');
 $studentLogbookController = file_get_contents(__DIR__ . '/../controllers/dashboard/mahasiswa/LogbookController.php');
 $coordinatorLogbookController = file_get_contents(__DIR__ . '/../controllers/dashboard/koordinatorMagang/LogbookController.php');
+$coordinatorLogbookPage = file_get_contents(__DIR__ . '/../pages/dashboard/koordinatorMagang/logbook/index.php');
 $studentDailyLogbookForm = file_get_contents(__DIR__ . '/../pages/dashboard/mahasiswa/logbook/daily-form.php');
 $reportDetailPage = file_get_contents(__DIR__ . '/../pages/dashboard/mahasiswa/laporan/detail.php');
 $weeklyReportForm = file_get_contents(__DIR__ . '/../pages/dashboard/mahasiswa/laporan/form.php');
@@ -168,6 +169,19 @@ assertSourceContains($reviewQueueMethod, 'in_array($role, self::VALIDATORS, true
 assertSourceContains($coordinatorLogbookController, "AuthMiddleware::handle('koordinator_magang')", 'coordinator review queue requires coordinator role');
 assertSourceContains($coordinatorLogbookController, 'getReviewQueue($userId, \'koordinator_magang\')', 'coordinator forwards authenticated user and role to review queue');
 
+$pendingAbsenceSummaryMethod = substr(
+    $model,
+    strpos($model, 'public function getPendingAbsenceSummary('),
+    strpos($model, 'public function getLecturerStatistics(') - strpos($model, 'public function getPendingAbsenceSummary(')
+);
+assertSourceContains($pendingAbsenceSummaryMethod, 'COUNT(DISTINCT lh.id) FILTER', 'absence summary counts distinct daily records');
+assertSourceContains($pendingAbsenceSummaryMethod, "lh.status_kehadiran = 'tidak_hadir'", 'absence summary filters absence days');
+assertSourceContains($pendingAbsenceSummaryMethod, "lh.status_validasi = 'menunggu'", 'absence summary filters pending validation');
+assertSourceContains($pendingAbsenceSummaryMethod, 'HAVING COUNT(DISTINCT lh.id) FILTER', 'absence summary filters aggregated placement groups with HAVING');
+assertSourceContains($coordinatorLogbookController, '$this->model->getPendingAbsenceSummary()', 'coordinator page loads the placement-level absence summary');
+assertSourceContains($coordinatorLogbookPage, '$summaryItems as $summary', 'coordinator page renders placement-level summary rows');
+assertSourceContains($coordinatorLogbookPage, '/dashboard/koordinator-magang/logbook/detail/', 'summary links to the existing coordinator week detail');
+
 assertSourceContains($reportController, 'resolvePrivateStorageFile(', 'report controller resolves downloads using private storage helper');
 assertSourceContains($reportController, "['storage/templates/laporan']", 'weekly report generation confines templates to the canonical report-template directory');
 assertSourceNotContains($reportController, "dirname(\n        __DIR__,\n        3\n    ) . '/' . ltrim(", 'weekly report generation does not concatenate an untrusted template path directly');
@@ -206,7 +220,9 @@ assertSourceContains($applicationController, '$signature !== ' . "'%PDF-'", 'app
 assertSourceContains($schemaSnapshot, "CHECK (jenis_dokumen IN ('pakta_integritas', 'daftar_riwayat_hidup', 'khs', 'ktp', 'ktm', 'surat_izin_orang_tua', 'bpjs_asuransi', 'sktm_kip', 'proposal_magang', 'sertifikat_kompetensi'))", 'schema snapshot document kinds match final migration');
 assertSourceContains($finalDocumentMigration, "'bpjs_asuransi',", 'final document migration uses BPJS database kind');
 assertSourceContains($finalDocumentMigration, "'proposal_magang',", 'final document migration uses proposal database kind');
-assertSourceContains($applicationController, 'applicationDocumentKind($field)', 'application maps upload fields through tested database-kind helper');
+assertSourceContains($applicationModel, "FormasiDokumen::kindForName(\$requirement['nama_dokumen'])", 'application documents retain an allowed legacy kind');
+assertSourceContains($applicationModel, 'formasi_dokumen_id', 'application documents are linked to their selected formation requirement');
+assertSourceContains($applicationController, 'getForFormasiOrDefaults', 'application form loads selected formation requirements');
 assertSourceNotContains($applicationController, 'Pastikan migration dokumen', 'application save error does not incorrectly blame document migrations');
 assertSourceNotContains($applicationModel, 'm.status_verifikasi', 'application creation does not query the obsolete partner verification column');
 assertSourceContains($applicationModel, "m.is_active=TRUE", 'application creation requires an active partner');

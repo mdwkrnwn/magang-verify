@@ -55,7 +55,8 @@ class PersetujuanPengajuan
                     f.tanggal_selesai, f.jumlah_kuota, f.jumlah_diterima,
                     m.nama_perusahaan, p.dosen_pembimbing_snapshot_nama,
                     p.dosen_pembimbing_snapshot_nidn,
-                    docs.dokumen
+                    docs.dokumen,
+                    requirements.persyaratan
              FROM pendaftaran_magang p
              INNER JOIN profil_mahasiswa prof ON prof.id = p.mahasiswa_id
              INNER JOIN users u ON u.id = prof.user_id
@@ -63,11 +64,22 @@ class PersetujuanPengajuan
              INNER JOIN mitra m ON m.id = f.mitra_id
              LEFT JOIN LATERAL (
                  SELECT json_agg(json_build_object(
-                     'id', d.id, 'jenis', d.jenis_dokumen, 'nama', d.nama_asli
+                     'id', d.id,
+                     'formasi_dokumen_id', d.formasi_dokumen_id,
+                     'jenis', COALESCE(fd.nama_dokumen, d.jenis_dokumen),
+                     'nama', d.nama_asli
                  ) ORDER BY d.id) AS dokumen
                  FROM dokumen_pendaftaran_magang d
+                 LEFT JOIN formasi_magang_dokumen fd ON fd.id = d.formasi_dokumen_id
                  WHERE d.pendaftaran_id = p.id
              ) docs ON TRUE
+             LEFT JOIN LATERAL (
+                 SELECT json_agg(json_build_object(
+                     'id', fd.id, 'nama', fd.nama_dokumen
+                 ) ORDER BY fd.urutan, fd.id) AS persyaratan
+                 FROM formasi_magang_dokumen fd
+                 WHERE fd.formasi_id = p.formasi_id AND fd.wajib = TRUE
+             ) requirements ON TRUE
              INNER JOIN profil_dosen assigned_pd ON assigned_pd.id = p.dosen_pembimbing_snapshot_id
              INNER JOIN users assigned_u ON assigned_u.id = assigned_pd.user_id
              WHERE assigned_u.id = :dosen_user_id
@@ -81,6 +93,9 @@ class PersetujuanPengajuan
         foreach ($items as &$item) {
             $item['dokumen'] = is_string($item['dokumen'] ?? null)
                 ? (json_decode($item['dokumen'], true) ?: [])
+                : [];
+            $item['persyaratan'] = is_string($item['persyaratan'] ?? null)
+                ? (json_decode($item['persyaratan'], true) ?: [])
                 : [];
         }
         unset($item);
@@ -124,18 +139,46 @@ class PersetujuanPengajuan
             }
 
             if ($decision === 'disetujui') {
-                $documents = $pdo->prepare(
-                    "SELECT COUNT(DISTINCT jenis_dokumen)
-                     FROM dokumen_pendaftaran_magang
-                     WHERE pendaftaran_id = :id
-                       AND jenis_dokumen IN (
-                           'pakta_integritas', 'daftar_riwayat_hidup', 'khs',
-                           'ktp', 'ktm', 'surat_izin_orang_tua'
-                       )"
+                $configuredRequirements = $pdo->prepare(
+                    'SELECT COUNT(*)
+                     FROM formasi_magang_dokumen fd
+                     INNER JOIN pendaftaran_magang p ON p.formasi_id = fd.formasi_id
+                     WHERE p.id = :application_id'
                 );
-                $documents->execute(['id' => $applicationId]);
-                if ((int) $documents->fetchColumn() !== 6) {
-                    throw new RuntimeException('Pengajuan belum memiliki seluruh dokumen wajib dan belum dapat disetujui.');
+                $configuredRequirements->execute(['application_id' => $applicationId]);
+                if ((int) $configuredRequirements->fetchColumn() > 0) {
+                    $missingRequired = $pdo->prepare(
+                        'SELECT COUNT(*)
+                         FROM formasi_magang_dokumen fd
+                         INNER JOIN pendaftaran_magang p ON p.formasi_id = fd.formasi_id
+                         WHERE p.id = :application_id
+                           AND fd.wajib = TRUE
+                           AND NOT EXISTS (
+                               SELECT 1
+                               FROM dokumen_pendaftaran_magang d
+                               WHERE d.pendaftaran_id = p.id
+                                 AND d.formasi_dokumen_id = fd.id
+                           )'
+                    );
+                    $missingRequired->execute(['application_id' => $applicationId]);
+                    if ((int) $missingRequired->fetchColumn() > 0) {
+                        throw new RuntimeException('Pengajuan belum memiliki seluruh dokumen wajib dan belum dapat disetujui.');
+                    }
+                } else {
+                    $documents = $pdo->prepare(
+                        "SELECT COUNT(DISTINCT jenis_dokumen)
+                         FROM dokumen_pendaftaran_magang
+                         WHERE pendaftaran_id = :id
+                           AND formasi_dokumen_id IS NULL
+                           AND jenis_dokumen IN (
+                               'pakta_integritas', 'daftar_riwayat_hidup', 'khs',
+                               'ktp', 'ktm', 'surat_izin_orang_tua'
+                           )"
+                    );
+                    $documents->execute(['id' => $applicationId]);
+                    if ((int) $documents->fetchColumn() !== 6) {
+                        throw new RuntimeException('Pengajuan belum memiliki seluruh dokumen wajib dan belum dapat disetujui.');
+                    }
                 }
             }
 

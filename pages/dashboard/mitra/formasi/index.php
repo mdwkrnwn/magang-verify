@@ -1,4 +1,3 @@
-
 <?php
 $base = url('/');
 $active = 'formasi';
@@ -32,10 +31,9 @@ $active = 'formasi';
 
                 <a
                     href="<?= e(url('/dashboard/mitra/formasi/tambah')) ?>"
-                    class="inline-flex shrink-0 items-center justify-center gap-2 rounded-lg bg-blue-600 px-5 py-3 text-sm font-semibold text-white transition hover:bg-blue-700 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:ring-offset-2"
-                >
+                    class="inline-flex shrink-0 items-center justify-center gap-2 rounded-lg bg-blue-600 px-5 py-3 text-sm font-semibold text-white transition hover:bg-blue-700 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:ring-offset-2">
                     <svg class="h-4 w-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 5v14m-7-7h14"/>
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 5v14m-7-7h14" />
                     </svg>
                     Tambah Formasi
                 </a>
@@ -47,10 +45,9 @@ $active = 'formasi';
 
                 <div
                     class="mb-6 flex items-start gap-3 rounded-xl border border-emerald-200 bg-emerald-50 px-4 py-3.5 text-sm text-emerald-800"
-                    role="status"
-                >
+                    role="status">
                     <svg class="mt-0.5 h-5 w-5 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="m5 13 4 4L19 7"/>
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="m5 13 4 4L19 7" />
                     </svg>
 
                     <span>Perubahan formasi berhasil disimpan.</span>
@@ -101,7 +98,7 @@ $active = 'formasi';
 
                                             <span class="inline-flex items-center gap-1.5">
                                                 <svg class="h-4 w-4 shrink-0 text-slate-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M3 7h4l2 3h12M5 7v12a1 1 0 001 1h12a1 1 0 001-1V7M9 11h6"/>
+                                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M3 7h4l2 3h12M5 7v12a1 1 0 001 1h12a1 1 0 001-1V7M9 11h6" />
                                                 </svg>
 
                                                 <?= e((string) ($item['bidang'] ?? 'Bidang belum diisi')) ?>
@@ -111,7 +108,8 @@ $active = 'formasi';
 
                                             <span class="inline-flex items-center gap-1.5">
                                                 <svg class="h-4 w-4 shrink-0 text-slate-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M12 21s7-4.4 7-11a7 7 0 10-14 0c0 6.6 7 11 7 11Z"/><circle cx="12" cy="10" r="2.5"/>
+                                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M12 21s7-4.4 7-11a7 7 0 10-14 0c0 6.6 7 11 7 11Z" />
+                                                    <circle cx="12" cy="10" r="2.5" />
                                                 </svg>
 
                                                 <?= e((string) ($item['lokasi_magang'] ?? 'Lokasi belum diisi')) ?>
@@ -187,7 +185,7 @@ $active = 'formasi';
                                 <!-- Academic Year -->
                                 <div class="mt-4 flex items-center gap-2 text-xs text-slate-500">
                                     <svg class="h-4 w-4 shrink-0 text-slate-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M8 7V3m8 4V3M4 11h16M5 5h14a1 1 0 011 1v14H4V6a1 1 0 011-1Z"/>
+                                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M8 7V3m8 4V3M4 11h16M5 5h14a1 1 0 011 1v14H4V6a1 1 0 011-1Z" />
                                     </svg>
 
                                     Tahun Akademik:
@@ -210,133 +208,96 @@ $active = 'formasi';
                                 </p>
 
                                 <div class="flex flex-wrap items-center gap-2">
-
                                     <!-- Edit and Delete -->
                                     <?php if ((int) $item['jumlah_pelamar'] === 0): ?>
-
                                         <a
                                             href="<?= e(url('/dashboard/mitra/formasi/edit/' . (int) $item['id'])) ?>"
-                                            class="inline-flex items-center justify-center gap-1.5 rounded-lg border border-blue-200 bg-white px-4 py-2 text-sm font-medium text-blue-700 transition hover:bg-blue-50"
-                                        >
+                                            class="inline-flex items-center justify-center gap-1.5 rounded-lg border border-blue-200 bg-white px-4 py-2 text-sm font-medium text-blue-700 transition hover:bg-blue-50">
                                             <svg class="h-4 w-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="m16 4 4 4M4 20l4-.8L19 8a2.1 2.1 0 00-3-3L5 16l-1 4Z"/>
+                                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="m16 4 4 4M4 20l4-.8L19 8a2.1 2.1 0 00-3-3L5 16l-1 4Z" />
                                             </svg>
                                             Edit
                                         </a>
 
                                         <?php if ((int) $item['jumlah_diterima'] === 0): ?>
-
                                             <form
                                                 method="POST"
                                                 action="<?= e(url('/dashboard/mitra/formasi/hapus/' . (int) $item['id'])) ?>"
-                                                onsubmit="return confirm('Hapus formasi ini? Hanya formasi tanpa histori pengajuan yang dapat dihapus.');"
-                                            >
+                                                onsubmit="return confirm('Hapus formasi ini? Hanya formasi tanpa histori pengajuan yang dapat dihapus.');">
                                                 <input type="hidden" name="_csrf_token" value="<?= e(csrfToken()) ?>">
 
                                                 <button
                                                     type="submit"
-                                                    class="inline-flex items-center justify-center gap-1.5 rounded-lg border border-red-200 bg-white px-4 py-2 text-sm font-medium text-red-700 transition hover:bg-red-50"
-                                                >
+                                                    class="inline-flex items-center justify-center gap-1.5 rounded-lg border border-red-200 bg-white px-4 py-2 text-sm font-medium text-red-700 transition hover:bg-red-50">
                                                     <svg class="h-4 w-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M4 7h16M10 11v6m4-6v6M5 7l1 14h12l1-14M9 7V4h6v3"/>
+                                                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M4 7h16M10 11v6m4-6v6M5 7l1 14h12l1-14M9 7V4h6v3" />
                                                     </svg>
                                                     Hapus
                                                 </button>
                                             </form>
-
                                         <?php endif; ?>
-
                                     <?php endif; ?>
-
+                                            
                                     <!-- Open / Close Formation -->
                                     <?php if (in_array($item['status'], ['draft', 'dibuka', 'ditutup'], true)): ?>
-
                                         <form
                                             method="POST"
-                                            action="<?= e(url('/dashboard/mitra/formasi/status/' . (int) $item['id'])) ?>"
-                                        >
+                                            action="<?= e(url('/dashboard/mitra/formasi/status/' . (int) $item['id'])) ?>">
                                             <input type="hidden" name="_csrf_token" value="<?= e(csrfToken()) ?>">
-
                                             <input
                                                 type="hidden"
                                                 name="status"
-                                                value="<?= $item['status'] === 'dibuka' ? 'ditutup' : 'dibuka' ?>"
-                                            >
-
+                                                value="<?= $item['status'] === 'dibuka' ? 'ditutup' : 'dibuka' ?>">
                                             <button
                                                 type="submit"
-                                                class="inline-flex items-center justify-center gap-1.5 rounded-lg bg-blue-600 px-4 py-2 text-sm font-medium text-white transition hover:bg-blue-700"
-                                            >
+                                                class="inline-flex items-center justify-center gap-1.5 rounded-lg bg-blue-600 px-4 py-2 text-sm font-medium text-white transition hover:bg-blue-700">
                                                 <?php if ($item['status'] === 'dibuka'): ?>
-
                                                     <svg class="h-4 w-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M6 6l12 12M18 6 6 18"/>
+                                                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M6 6l12 12M18 6 6 18" />
                                                     </svg>
-
                                                     Tutup Formasi
-
                                                 <?php else: ?>
-
                                                     <svg class="h-4 w-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M5 12h14m-7-7 7 7-7 7"/>
+                                                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M5 12h14m-7-7 7 7-7 7" />
                                                     </svg>
-
                                                     Buka Formasi
-
                                                 <?php endif; ?>
                                             </button>
                                         </form>
-
                                     <?php endif; ?>
-
                                 </div>
-
                             </div>
-
                         </article>
-
                     <?php endforeach; ?>
-
                 </div>
-
             <?php else: ?>
 
                 <!-- Empty State -->
                 <div class="rounded-xl border border-dashed border-slate-300 bg-white px-5 py-16 text-center">
-
                     <div class="mx-auto flex h-12 w-12 items-center justify-center rounded-full bg-slate-100 text-slate-400">
                         <svg class="h-6 w-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M3 7h4l2 3h12M5 7v12a1 1 0 001 1h12a1 1 0 001-1V7M9 11h6"/>
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M3 7h4l2 3h12M5 7v12a1 1 0 001 1h12a1 1 0 001-1V7M9 11h6" />
                         </svg>
                     </div>
-
                     <h3 class="mt-4 text-sm font-semibold text-slate-800">
                         Belum Ada Formasi Magang
                     </h3>
-
                     <p class="mx-auto mt-1 max-w-md text-sm text-slate-500">
                         Perusahaan belum memiliki formasi magang.
                         Tambahkan formasi untuk mulai menerima pelamar.
                     </p>
-
                     <a
                         href="<?= e(url('/dashboard/mitra/formasi/tambah')) ?>"
-                        class="mt-5 inline-flex items-center justify-center gap-2 rounded-lg bg-blue-600 px-5 py-2.5 text-sm font-semibold text-white transition hover:bg-blue-700"
-                    >
+                        class="mt-5 inline-flex items-center justify-center gap-2 rounded-lg bg-blue-600 px-5 py-2.5 text-sm font-semibold text-white transition hover:bg-blue-700">
                         <svg class="h-4 w-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 5v14m-7-7h14"/>
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 5v14m-7-7h14" />
                         </svg>
                         Tambah Formasi
                     </a>
-
                 </div>
-
             <?php endif; ?>
-
             <?php include __DIR__ . '/../../../../components/dashboard/mitra/Footer.php'; ?>
-
         </div>
     </main>
-
 </body>
 </html>

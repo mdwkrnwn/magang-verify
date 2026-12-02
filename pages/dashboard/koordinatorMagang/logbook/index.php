@@ -29,6 +29,62 @@ $active = 'logbook';
                 </p>
             </div>
 
+            <section class="mb-7 overflow-hidden rounded-xl border border-slate-200 bg-white shadow-sm">
+                <div class="border-b border-slate-100 px-5 py-5 sm:px-6">
+                    <h2 class="font-semibold text-slate-900">
+                        Rekap Antrean per Penempatan
+                    </h2>
+                    <p class="mt-1 text-sm text-slate-500">
+                        Jumlah hari ketidakhadiran yang masih menunggu validasi.
+                    </p>
+                </div>
+
+                <?php if ($summaryItems): ?>
+                    <div class="divide-y divide-slate-100">
+                        <?php foreach ($summaryItems as $summary): ?>
+                            <div class="flex flex-col gap-4 px-5 py-4 sm:flex-row sm:items-center sm:justify-between sm:px-6">
+                                <div class="min-w-0">
+                                    <h3 class="font-semibold text-slate-900">
+                                        <?= e((string) $summary['mahasiswa_nama']) ?>
+                                    </h3>
+                                    <p class="mt-1 text-sm text-slate-500">
+                                        NIM: <?= e((string) $summary['nim']) ?>
+                                        <span class="mx-1 text-slate-300">|</span>
+                                        <?= e((string) $summary['judul']) ?>
+                                        <span class="mx-1 text-slate-300">|</span>
+                                        <?= e((string) $summary['nama_perusahaan']) ?>
+                                    </p>
+                                    <p class="mt-1 text-xs text-slate-400">
+                                        Penempatan #<?= e((string) $summary['penempatan_id']) ?>
+                                        <span class="mx-1">|</span>
+                                        <?= e(ucfirst(str_replace('_', ' ', (string) $summary['status_penempatan']))) ?>
+                                    </p>
+                                </div>
+
+                                <div class="flex shrink-0 flex-col gap-2 sm:items-end">
+                                    <span class="font-semibold text-amber-700">
+                                        <?= e((string) $summary['total_hari_menunggu']) ?> hari menunggu
+                                    </span>
+                                    <div class="flex flex-wrap gap-2 sm:justify-end">
+                                        <?php foreach ($summary['minggu_menunggu'] as $week): ?>
+                                            <a
+                                                href="<?= e(url('/dashboard/koordinator-magang/logbook/detail/' . (int) $week['week_id'])) ?>"
+                                                class="inline-flex items-center rounded-md border border-blue-200 px-3 py-1.5 text-xs font-medium text-blue-700 transition hover:bg-blue-50">
+                                                Buka Minggu <?= e((string) $week['minggu_ke']) ?>
+                                            </a>
+                                        <?php endforeach; ?>
+                                    </div>
+                                </div>
+                            </div>
+                        <?php endforeach; ?>
+                    </div>
+                <?php else: ?>
+                    <p class="px-5 py-6 text-sm text-slate-500 sm:px-6">
+                        Tidak ada penempatan dengan ketidakhadiran yang menunggu validasi.
+                    </p>
+                <?php endif; ?>
+            </section>
+
             <!-- Validation Queue -->
             <section class="overflow-hidden rounded-xl border border-slate-200 bg-white shadow-sm">
 

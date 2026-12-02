@@ -24,9 +24,12 @@ class PengajuanMitra
              INNER JOIN users u ON u.id = prof.user_id
              LEFT JOIN LATERAL (
                  SELECT json_agg(json_build_object(
-                     'id', d.id, 'jenis', d.jenis_dokumen, 'nama', d.nama_asli
+                     'id', d.id,
+                     'jenis', COALESCE(fd.nama_dokumen, d.jenis_dokumen),
+                     'nama', d.nama_asli
                  ) ORDER BY d.id) AS dokumen
                  FROM dokumen_pendaftaran_magang d
+                 LEFT JOIN formasi_magang_dokumen fd ON fd.id = d.formasi_dokumen_id
                  WHERE d.pendaftaran_id = p.id
              ) docs ON TRUE
              WHERE m.id = :mitra_id

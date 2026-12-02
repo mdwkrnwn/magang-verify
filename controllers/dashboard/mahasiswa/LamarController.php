@@ -3,9 +3,9 @@
 require_once __DIR__ . '/../../../config/database.php';
 require_once __DIR__ . '/../../../config/app.php';
 require_once __DIR__ . '/../../../function/Helpers.php';
-require_once __DIR__ . '/../../../function/PendaftaranDocuments.php';
 require_once __DIR__ . '/../../../middleware/AuthMiddleware.php';
 require_once __DIR__ . '/../../../models/FormasiMagang.php';
+require_once __DIR__ . '/../../../models/FormasiDokumen.php';
 require_once __DIR__ . '/../../../models/PendaftaranMagang.php';
 require_once __DIR__ . '/../../../models/AktivitasPengguna.php';
 
@@ -17,10 +17,12 @@ class LamarController
         $userId = (int)($_SESSION['user']['id'] ?? 0);
         $slug = (string)($params['slug'] ?? '');
         $formasiModel = new FormasiMagang();
+        $formasiDokumenModel = new FormasiDokumen();
         $pendaftaranModel = new PendaftaranMagang();
         $aktivitasModel = new AktivitasPengguna();
         $formasi = $formasiModel->getBySlug($slug);
         if (!$formasi) $this->notFound();
+        $requirements = $formasiDokumenModel->getForFormasiOrDefaults((int) $formasi['id']);
         $formasiTersedia = ($formasi['status'] ?? '') === 'tersedia'
             && ($formasi['status_formasi'] ?? '') === 'dibuka';
         $profil = $pendaftaranModel->getProfilMahasiswa($userId);
@@ -51,51 +53,47 @@ class LamarController
                     ? 'Formasi ini sudah tidak menerima pendaftaran. Silakan pilih formasi lain.'
                     : 'Anda masih memiliki pengajuan magang aktif. Selesaikan atau batalkan pengajuan tersebut sebelum mengajukan formasi lain.';
             }
-            $requiredDocuments = [
-                'pakta_integritas' => 'Pakta Integritas',
-                'daftar_riwayat_hidup' => 'Daftar Riwayat Hidup',
-                'khs' => 'KHS / Cetak Siakad',
-                'ktp' => 'KTP',
-                'ktm' => 'KTM',
-                'surat_izin_orang_tua' => 'Surat Izin Orang Tua',
-            ];
-            $optionalDocuments = [
-                'bpjs' => 'Kartu BPJS / Asuransi',
-                'sktm_kip' => 'SKTM / KIP Kuliah',
-                'proposal' => 'Proposal Magang',
-                'sertifikat_kompetensi' => 'Sertifikat Kompetensi',
-            ];
-
-            foreach ($requiredDocuments as $field => $label) {
-                $this->validPdf($field, $label, $errors, true);
-            }
-            foreach ($optionalDocuments as $field => $label) {
-                $this->validPdf($field, $label, $errors, false);
+            foreach ($requirements as $requirement) {
+                $this->validPdf(
+                    $requirement['field'],
+                    $requirement['nama_dokumen'],
+                    $errors,
+                    $requirement['wajib']
+                );
             }
             if (!isset($_POST['pernyataan']) || $_POST['pernyataan'] !== '1') $errors['pernyataan'] = 'Pernyataan wajib disetujui.';
             if (!$errors) {
                 $stored = [];
+                $applicationId = null;
                 try {
-                    foreach (array_merge($requiredDocuments, $optionalDocuments) as $field => $label) {
+                    foreach ($requirements as $requirement) {
+                        $field = $requirement['field'];
                         if (empty($_FILES[$field]) || (int)($_FILES[$field]['error'] ?? UPLOAD_ERR_NO_FILE) === UPLOAD_ERR_NO_FILE) {
                             continue;
                         }
-                        $stored[applicationDocumentKind($field)] = $this->storePdf($_FILES[$field]);
+                        $stored[$requirement['key']] = $this->storePdf($_FILES[$field]);
                     }
                     $applicationId = $pendaftaranModel->create((int)$profil['mahasiswa_id'], (int)$formasi['id'], $stored);
-                    $aktivitasModel->log(
-                        (int) $_SESSION['user']['id'],
-                        'Pengajuan magang dikirim',
-                        'Pengajuan "' . ($formasi['judul'] ?? 'formasi magang') . '" berhasil dikirim.',
-                        'pengajuan',
-                        'pendaftaran_magang',
-                        $applicationId
-                    );
-                    header('Location: ' . url('/dashboard/mahasiswa/pengajuan/detail/' . $applicationId)); exit;
                 } catch (Throwable $e) {
                     foreach ($stored as $doc) if (!empty($doc['absolute_path']) && is_file($doc['absolute_path'])) @unlink($doc['absolute_path']);
                     if ($e instanceof DomainException) $errors['umum'] = $e->getMessage();
                     else { error_log('Gagal menyimpan pengajuan magang: ' . $e->getMessage()); $errors['umum'] = 'Pengajuan gagal disimpan. Silakan coba lagi atau hubungi administrator.'; }
+                }
+
+                if ($applicationId !== null) {
+                    try {
+                        $aktivitasModel->log(
+                            (int) $_SESSION['user']['id'],
+                            'Pengajuan magang dikirim',
+                            'Pengajuan "' . ($formasi['judul'] ?? 'formasi magang') . '" berhasil dikirim.',
+                            'pengajuan',
+                            'pendaftaran_magang',
+                            $applicationId
+                        );
+                    } catch (Throwable $e) {
+                        error_log('Pengajuan tersimpan tetapi aktivitas gagal dicatat: ' . $e->getMessage());
+                    }
+                    header('Location: ' . url('/dashboard/mahasiswa/pengajuan/detail/' . $applicationId)); exit;
                 }
             }
         }
@@ -105,16 +103,25 @@ class LamarController
     private function validPdf(string $field, string $label, array &$errors, bool $required): bool
     {
         $file = $_FILES[$field] ?? [];
+        if (!is_array($file)) {
+            $errors[$field] = "$label bukan file unggahan yang valid.";
+            return false;
+        }
         $error = (int)($file['error'] ?? UPLOAD_ERR_NO_FILE);
         if ($error === UPLOAD_ERR_NO_FILE && !$required) return true;
         if ($error !== UPLOAD_ERR_OK) { $errors[$field] = $required ? "$label wajib diunggah dalam format PDF." : "$label gagal diunggah. Silakan pilih file PDF yang valid."; return false; }
-        $tmp = (string) ($file['tmp_name'] ?? '');
-        $size = (int) ($file['size'] ?? 0);
+        $tmp = $file['tmp_name'] ?? null;
+        $name = $file['name'] ?? null;
+        $size = filter_var($file['size'] ?? null, FILTER_VALIDATE_INT);
+        if (!is_string($tmp) || !is_string($name) || $size === false) {
+            $errors[$field] = "$label bukan file unggahan yang valid.";
+            return false;
+        }
         if ($size < 1 || $size > 5 * 1024 * 1024) { $errors[$field] = "$label harus berukuran 1 byte hingga 5 MB."; return false; }
         if ($tmp === '' || !is_uploaded_file($tmp)) { $errors[$field] = "$label bukan file unggahan yang valid."; return false; }
         $mime = (new finfo(FILEINFO_MIME_TYPE))->file($tmp);
         $signature = file_get_contents($tmp, false, null, 0, 5);
-        if ($mime !== 'application/pdf' || strtolower(pathinfo($file['name'] ?? '', PATHINFO_EXTENSION)) !== 'pdf' || $signature !== '%PDF-') { $errors[$field] = "$label harus berupa file PDF yang valid."; return false; }
+        if ($mime !== 'application/pdf' || strtolower(pathinfo($name, PATHINFO_EXTENSION)) !== 'pdf' || $signature !== '%PDF-') { $errors[$field] = "$label harus berupa file PDF yang valid."; return false; }
         return true;
     }
 

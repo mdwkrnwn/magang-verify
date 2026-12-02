@@ -10,82 +10,42 @@
 
 
     <div class="divide-y divide-slate-100">
-
-        <?php foreach ($pengajuanDetail['dokumen'] as $jenis => $namaDokumen): ?>
-
-            <?php
-
-            /*
-             * Jika dokumen belum tersedia,
-             * jangan tampilkan.
-             */
-            if (empty($namaDokumen)) {
-                continue;
-            }
-
-            $namaJenis = [
-                'pakta_integritas' => 'Pakta Integritas',
-                'daftar_riwayat_hidup' => 'Daftar Riwayat Hidup',
-                'khs' => 'KHS / Cetak Siakad',
-                'ktp' => 'KTP',
-                'ktm' => 'KTM',
-                'surat_izin_orang_tua' => 'Surat Izin Orang Tua',
-                'bpjs_asuransi' => 'Kartu BPJS / Asuransi lainnya',
-                'sktm_kip' => 'SKTM / KIP Kuliah',
-                'proposal_magang' => 'Proposal Magang',
-                'sertifikat_kompetensi' => 'Sertifikat Kompetensi',
-                'suratPengantar' => 'Surat Pengantar Magang',
-                'loa' => 'LOA',
-            ];
-
-            $namaTampilan =
-                $namaJenis[$jenis]
-                ?? ucfirst($jenis);
-
-            ?>
-
+        <?php foreach ($pengajuanDetail['persyaratan_dokumen'] as $dokumen): ?>
             <div
                 class="flex flex-col gap-3 p-5
                        sm:flex-row sm:items-center sm:justify-between"
             >
-
                 <div>
-
                     <p class="text-sm font-medium text-slate-800">
-                        <?= e($namaTampilan) ?>
+                        <?= e($dokumen['nama_dokumen']) ?>
+                        <?php if ($dokumen['wajib']): ?>
+                            <span class="text-xs font-medium text-red-600">Wajib</span>
+                        <?php else: ?>
+                            <span class="text-xs font-medium text-slate-500">Opsional</span>
+                        <?php endif; ?>
                     </p>
-
                     <p class="mt-1 text-xs text-slate-500">
-                        <?= e($namaDokumen) ?>
+                        <?= $dokumen['diunggah']
+                            ? 'Diunggah: ' . e($dokumen['nama_file'])
+                            : ($dokumen['wajib'] ? 'Belum diunggah' : 'Tidak diunggah') ?>
                     </p>
-
                 </div>
-
-
-                <!--
-                 * Untuk sementara URL file belum tersedia
-                 * pada data dummy.
-                 *
-                 * Ketika file sudah benar-benar disimpan,
-                 * bagian ini dapat diganti menjadi link download.
-                 -->
-
                 <span
                     class="inline-flex items-center justify-center
                            h-9 px-4
                            text-xs font-medium
-                           text-slate-500
-                           bg-slate-50
-                           border border-slate-200
+                           <?= $dokumen['diunggah']
+                               ? 'text-emerald-700 bg-emerald-50 border-emerald-200'
+                               : ($dokumen['wajib']
+                                   ? 'text-red-700 bg-red-50 border-red-200'
+                                   : 'text-slate-500 bg-slate-50 border-slate-200') ?>
+                           border
                            rounded-lg"
                 >
-                    Tersedia
+                    <?= $dokumen['diunggah'] ? 'Diunggah' : ($dokumen['wajib'] ? 'Belum diunggah' : 'Opsional') ?>
                 </span>
-
             </div>
-
         <?php endforeach; ?>
-
     </div>
 
 </section>
