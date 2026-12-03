@@ -84,31 +84,30 @@ class DashboardDosen
         return $placement;
     }
 
-    public function getBimbinganStatistics(array $placements): array
+    public function getBimbinganStatistics(int $userId): array
     {
-        $students = [];
-        $counts = ['berlangsung' => 0, 'persiapan' => 0, 'menunggu_penilaian' => 0, 'selesai' => 0];
+        global $pdo;
 
-        foreach ($placements as $placement) {
-            $students[(int) $placement['mahasiswa_id']] = true;
-            $status = (string) $placement['status_penempatan'];
-            if ($status === 'berlangsung') {
-                $counts['berlangsung']++;
-            } elseif ($status === 'persiapan') {
-                $counts['persiapan']++;
-            } elseif ($status === 'menunggu_penilaian') {
-                $counts['menunggu_penilaian']++;
-            } elseif ($status === 'selesai') {
-                $counts['selesai']++;
-            }
-        }
+        $stmt = $pdo->prepare(
+            "SELECT
+            total_mahasiswa,
+            total_berlangsung,
+            total_persiapan,
+            total_logbook_pending
+         FROM v_dashboard_dosen_statistik
+         WHERE dosen_user_id = :user_id
+         LIMIT 1"
+        );
+
+        $stmt->execute(['user_id' => $userId]);
+
+        $row = $stmt->fetch(PDO::FETCH_ASSOC);
 
         return [
-            'mahasiswa' => count($students),
-            'berlangsung' => $counts['berlangsung'],
-            'persiapan' => $counts['persiapan'],
-            'menunggu_penilaian' => $counts['menunggu_penilaian'],
-            'selesai' => $counts['selesai'],
+            'mahasiswa' => (int) ($row['total_mahasiswa'] ?? 0),
+            'berlangsung' => (int) ($row['total_berlangsung'] ?? 0),
+            'persiapan' => (int) ($row['total_persiapan'] ?? 0),
+            'logbook_pending' => (int) ($row['total_logbook_pending'] ?? 0),
         ];
     }
 
@@ -299,24 +298,24 @@ class DashboardDosen
     }
 
     public function updateStatusLaporan(
-    int $userId,
-    int $laporanId,
-    string $status
-): bool {
-    global $pdo;
+        int $userId,
+        int $laporanId,
+        string $status
+    ): bool {
+        global $pdo;
 
-    $allowedStatuses = [
-        LaporanMagang::REVIEWED_BY_LECTURER,
-        LaporanMagang::NEEDS_REVISION,
-        LaporanMagang::REJECTED,
-    ];
+        $allowedStatuses = [
+            LaporanMagang::REVIEWED_BY_LECTURER,
+            LaporanMagang::NEEDS_REVISION,
+            LaporanMagang::REJECTED,
+        ];
 
-    if (!in_array($status, $allowedStatuses, true)) {
-        throw new InvalidArgumentException('Status laporan tidak valid.');
-    }
+        if (!in_array($status, $allowedStatuses, true)) {
+            throw new InvalidArgumentException('Status laporan tidak valid.');
+        }
 
-    $stmt = $pdo->prepare(
-        "UPDATE laporan_magang lm
+        $stmt = $pdo->prepare(
+            "UPDATE laporan_magang lm
          SET status = :status,
              updated_at = CURRENT_TIMESTAMP
          WHERE lm.id = :laporan_id
@@ -329,16 +328,15 @@ class DashboardDosen
                WHERE pm.id = lm.penempatan_id
                  AND pd.user_id = :user_id
            )"
-    );
+        );
 
-    $stmt->execute([
-        'status' => $status,
-        'laporan_id' => $laporanId,
-        'status_awal' => LaporanMagang::SUBMITTED,
-        'user_id' => $userId,
-    ]);
+        $stmt->execute([
+            'status' => $status,
+            'laporan_id' => $laporanId,
+            'status_awal' => LaporanMagang::SUBMITTED,
+            'user_id' => $userId,
+        ]);
 
-    return $stmt->rowCount() === 1;
-}
-
+        return $stmt->rowCount() === 1;
+    }
 }

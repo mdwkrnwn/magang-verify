@@ -75,12 +75,15 @@ $mode = $mode ?? 'create';
                     </label>
 
                     <input
-                        type="date"
+                        type="text"
                         id="tanggal"
                         name="tanggal"
-                        min="<?= e($week['tanggal_mulai']) ?>"
-                        max="<?= e(min($week['tanggal_selesai'], date('Y-m-d'))) ?>"
+                        data-min-date="<?= e($week['tanggal_mulai']) ?>"
+                        data-max-date="<?= e(min($week['tanggal_selesai'], date('Y-m-d'))) ?>"
                         value="<?= e((string) ($item['tanggal'] ?? '')) ?>"
+                        placeholder="dd/mm/yyyy"
+                        inputmode="numeric"
+                        autocomplete="off"
                         class="w-full px-4 py-3 mt-2 text-sm border border-gray-200 rounded-xl focus:border-blue-500 focus:ring-blue-500"
                         required>
                 </div>
@@ -181,7 +184,7 @@ $mode = $mode ?? 'create';
                             name="bukti"
                             accept="application/pdf,image/jpeg,image/png"
                             aria-describedby="absence-evidence-help"
-                            class="block w-full mt-2 text-sm text-gray-600 file:mr-4 file:px-4 file:py-2.5 file:rounded-lg file:border-0 file:bg-blue-50 file:text-blue-700">
+                            class="block w-full mt-2 text-sm text-gray-600 cursor-pointer file:mr-4 file:px-4 file:py-2.5 file:rounded-lg file:border-0 file:bg-blue-50 file:text-blue-700">
 
                         <p id="absence-evidence-help" class="mt-1 text-xs text-gray-500">
                             Bukti bersifat opsional. Jika gagal tersimpan, pilih ulang file sebelum mencoba lagi.
@@ -192,7 +195,7 @@ $mode = $mode ?? 'create';
                                 target="_blank"
                                 rel="noopener noreferrer"
                                 href="<?= e(url('/dashboard/logbook/file/evidence/' . (int) ($item['id'] ?? 0))) ?>"
-                                class="inline-block mt-2 text-xs font-medium text-blue-600 hover:underline">
+                                class="inline-block mt-2 text-xs font-medium cursor-pointer text-blue-600 hover:underline">
                                 Lihat bukti sebelumnya
                             </a>
 
@@ -250,6 +253,35 @@ $mode = $mode ?? 'create';
             </form>
         </div>
     </main>
+
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/flatpickr/dist/flatpickr.min.css">
+    <script src="https://cdn.jsdelivr.net/npm/flatpickr"></script>
+    <script src="https://cdn.jsdelivr.net/npm/flatpickr/dist/l10n/id.js"></script>
+    <script>
+        (() => {
+            const dateInput = document.getElementById('tanggal');
+
+            if (dateInput && typeof flatpickr === 'function') {
+                const disabledDates = <?= json_encode(
+                                            $disabledDates ?? [],
+                                            JSON_HEX_TAG | JSON_HEX_APOS | JSON_HEX_AMP | JSON_HEX_QUOT
+                                        ) ?>;
+
+                flatpickr(dateInput, {
+                    locale: flatpickr.l10ns.id,
+                    dateFormat: 'Y-m-d',
+                    altInput: true,
+                    altFormat: 'd/m/Y',
+                    minDate: dateInput.dataset.minDate,
+                    maxDate: dateInput.dataset.maxDate,
+                    disable: disabledDates,
+                    allowInput: false,
+                    disableMobile: true,
+                    monthSelectorType: 'static'
+                });
+            }
+        })();
+    </script>
 
     <script>
         (() => {

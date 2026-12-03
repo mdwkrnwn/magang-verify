@@ -77,20 +77,14 @@ class DashboardMahasiswa
             ),
             statistik AS (
                 SELECT
-                    (SELECT COUNT(*) FROM portofolios po
-                     WHERE po.mahasiswa_id = profil.mahasiswa_id) AS portofolio,
-                    (SELECT COUNT(*) FROM sertifikat s
-                     WHERE s.user_id = profil.user_id) AS sertifikat,
-                    (SELECT COUNT(*) FROM pengalaman pe
-                     WHERE pe.mahasiswa_id = profil.mahasiswa_id) AS pengalaman,
-                    (SELECT COUNT(*) FROM pendaftaran_magang pd
-                     WHERE pd.mahasiswa_id = profil.mahasiswa_id) AS pengajuan,
-                    (SELECT COUNT(*)
-                     FROM logbook_mingguan lm
-                     INNER JOIN penempatan_magang pm ON pm.id = lm.penempatan_id
-                     INNER JOIN pendaftaran_magang pd ON pd.id = pm.pendaftaran_id
-                     WHERE pd.mahasiswa_id = profil.mahasiswa_id) AS logbook
-                FROM profil
+                    v.total_portofolio AS portofolio,
+                    v.total_sertifikat AS sertifikat,
+                    v.total_pengalaman AS pengalaman,
+                    v.total_pengajuan AS pengajuan,
+                    v.total_logbook AS logbook
+                FROM v_dashboard_mahasiswa_statistik v
+                INNER JOIN profil p
+                    ON p.mahasiswa_id = v.mahasiswa_id
             ),
             pengajuan_terbaru AS (
                 SELECT pd.id, pd.status_pendaftaran, pd.tanggal_pengajuan,
@@ -336,8 +330,14 @@ class DashboardMahasiswa
     private function getProfilProgress(array $profil): int
     {
         $fields = [
-            'nim', 'program_studi', 'angkatan', 'email',
-            'no_telepon', 'alamat', 'foto_path', 'cv_path',
+            'nim',
+            'program_studi',
+            'angkatan',
+            'email',
+            'no_telepon',
+            'alamat',
+            'foto_path',
+            'cv_path',
         ];
 
         $filled = 0;

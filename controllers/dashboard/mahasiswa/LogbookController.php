@@ -86,37 +86,37 @@ class LogbookController
     }
 
     public function create($params = []): void
-{
-    $userId = $this->userId();
+    {
+        $userId = $this->userId();
 
-    $placementId = isset($_GET['penempatan']) && ctype_digit((string) $_GET['penempatan'])
-        ? (int) $_GET['penempatan']
-        : null;
+        $placementId = isset($_GET['penempatan']) && ctype_digit((string) $_GET['penempatan'])
+            ? (int) $_GET['penempatan']
+            : null;
 
-    $placement = $this->model->getPlacement($userId, $placementId);
+        $placement = $this->model->getPlacement($userId, $placementId);
 
-    if (!$placement) {
-        http_response_code(409);
-        exit('Penempatan magang belum tersedia.');
-    }
-
-    $nextWeek = $this->model->getNextWeekPlan($placement);
-    $error = null;
-
-    if (($_SERVER['REQUEST_METHOD'] ?? 'GET') === 'POST') {
-        $this->validatePost();
-
-        try {
-            $id = $this->model->createWeek($userId, (int) $placement['id']);
-
-            $this->redirect('/dashboard/mahasiswa/logbook/detail/' . $id);
-        } catch (Throwable $e) {
-            $error = $this->safeError($e, 'Minggu logbook belum dapat dibuat. Silakan coba lagi.');
+        if (!$placement) {
+            http_response_code(409);
+            exit('Penempatan magang belum tersedia.');
         }
-    }
 
-    require __DIR__ . '/../../../pages/dashboard/mahasiswa/logbook/form.php';
-}
+        $nextWeek = $this->model->getNextWeekPlan($placement);
+        $error = null;
+
+        if (($_SERVER['REQUEST_METHOD'] ?? 'GET') === 'POST') {
+            $this->validatePost();
+
+            try {
+                $id = $this->model->createWeek($userId, (int) $placement['id']);
+
+                $this->redirect('/dashboard/mahasiswa/logbook/detail/' . $id);
+            } catch (Throwable $e) {
+                $error = $this->safeError($e, 'Minggu logbook belum dapat dibuat. Silakan coba lagi.');
+            }
+        }
+
+        require __DIR__ . '/../../../pages/dashboard/mahasiswa/logbook/form.php';
+    }
 
     public function detail($params = []): void
     {
@@ -164,6 +164,11 @@ class LogbookController
             }
         }
 
+        $disabledDates = array_values(array_unique(array_filter(array_map(
+            static fn(array $day): string => (string) ($day['tanggal'] ?? ''),
+            $week['daily'] ?? []
+        ), static fn(string $date): bool => (bool) preg_match('/^\\d{4}-\\d{2}-\\d{2}$/', $date))));
+
         require __DIR__ . '/../../../pages/dashboard/mahasiswa/logbook/daily-form.php';
     }
 
@@ -178,6 +183,7 @@ class LogbookController
         }
 
         $weekId = (int) $item['logbook_id'];
+        $currentDailyDate = (string) ($item['tanggal'] ?? '');
         $week = $this->model->getWeek($weekId, $userId);
         if (!$week) {
             http_response_code(404);
@@ -197,6 +203,14 @@ class LogbookController
                 $item = array_merge($item, $_POST);
             }
         }
+
+        $disabledDates = array_values(array_unique(array_filter(array_map(
+            static fn(array $day): string => (string) ($day['tanggal'] ?? ''),
+            $week['daily'] ?? []
+        ), static fn(string $date): bool => (bool) preg_match('/^\\d{4}-\\d{2}-\\d{2}$/', $date))));
+
+        // Tanggal milik aktivitas yang sedang diedit tetap boleh dipilih.
+        $disabledDates = array_values(array_diff($disabledDates, [$currentDailyDate]));
 
         require __DIR__ . '/../../../pages/dashboard/mahasiswa/logbook/daily-form.php';
     }

@@ -1,3 +1,4 @@
+
 <?php
 
 require_once __DIR__ . '/../../../middleware/AuthMiddleware.php';
@@ -10,12 +11,11 @@ class DosenDashboardController
     {
         AuthMiddleware::handle('dosen');
         $userId = (int) ($_SESSION['user']['id'] ?? 0);
-        $dashboardModel = new DashboardDosen();
+        $dashboardModel = new DashboardDosen();    
         $students = $dashboardModel->getBimbingan($userId);
-        $statistics = $dashboardModel->getBimbinganStatistics($students);
+        $statistics = $dashboardModel->getBimbinganStatistics($userId);
         $logbookModel = new Logbook();
         $pendingLogbooks = $logbookModel->getReviewQueue($userId, 'dosen');
-
         require __DIR__ . '/../../../pages/dashboard/dosen/index.php';
     }
 }
