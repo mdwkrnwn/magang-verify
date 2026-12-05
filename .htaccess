@@ -3,6 +3,11 @@
     Require all denied
 </FilesMatch>
 
+# Blokir unduhan dump database.
+<FilesMatch "\.(sql|dump)$">
+    Require all denied
+</FilesMatch>
+
 RewriteEngine On
 
 RewriteBase /magang-verify

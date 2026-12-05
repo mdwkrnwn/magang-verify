@@ -6,6 +6,8 @@
 /magang_verify_backup.dump
 *.dump
 *.backup
+# Dump database lokal di root project - jangan commit
+/*.sql
 # File logbook privat (signature dan bukti ketidakhadiran)
 storage/private/
 
