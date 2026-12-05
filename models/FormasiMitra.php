@@ -56,6 +56,7 @@ class FormasiMitra
         global $pdo;
         $company = $this->assertCompanyCanManage($mitraId);
         $data = $this->validate($input);
+        (new FormasiDokumen())->validateInput($input);
         if (!in_array($data['status'], ['draft', 'dibuka'], true)) {
             throw new InvalidArgumentException('Formasi baru hanya dapat dibuat sebagai draft atau dibuka.');
         }
@@ -89,6 +90,7 @@ class FormasiMitra
     {
         global $pdo;
         $this->assertCompanyCanManage($mitraId);
+        (new FormasiDokumen())->validateInput($input);
         $pdo->beginTransaction();
         try {
             $lock = $pdo->prepare(

@@ -114,7 +114,12 @@ class MitraFormasiController
                 header('Location: ' . url('/dashboard/mitra/formasi?success=1'));
                 exit;
             } catch (PDOException $e) {
-                error_log('Gagal menyimpan formasi mitra: ' . $e->getMessage());
+                error_log(sprintf(
+                    'Gagal menyimpan formasi mitra [SQLSTATE %s, driver %s]: %s',
+                    (string) ($e->errorInfo[0] ?? $e->getCode()),
+                    (string) ($e->errorInfo[1] ?? ''),
+                    $e->getMessage()
+                ));
                 $error = 'Formasi belum dapat disimpan. Silakan coba lagi.';
             } catch (Throwable $e) {
                 $error = $e->getMessage();

@@ -54,6 +54,12 @@ final class KoordinatorLowonganController
 
         foreach ($form as $key => $_) {
             $value = $_POST[$key] ?? '';
+            if (
+                in_array($key, ['dokumen_wajib', 'dokumen_opsional'], true)
+                && !is_string($value)
+            ) {
+                throw new InvalidArgumentException('Daftar dokumen persyaratan tidak valid.');
+            }
             $form[$key] = is_scalar($value) ? trim((string) $value) : '';
         }
 
@@ -143,17 +149,25 @@ final class KoordinatorLowonganController
             return 'Status lowongan tidak valid.';
         }
 
+        try {
+            (new FormasiDokumen())->validateInput($form);
+        } catch (InvalidArgumentException $e) {
+            return $e->getMessage();
+        }
+
         return null;
     }
 
     private function dbError(PDOException $e): string
     {
-        error_log(
-            'Kesalahan database modul lowongan: '
-                . $e->getMessage()
-        );
-
         $sqlState = $e->errorInfo[0] ?? $e->getCode();
+        $driverCode = $e->errorInfo[1] ?? '';
+        error_log(sprintf(
+            'Kesalahan database modul lowongan [SQLSTATE %s, driver %s]: %s',
+            $sqlState,
+            (string) $driverCode,
+            $e->getMessage()
+        ));
 
         if ($sqlState === '23503') {
             return 'Mitra tidak ditemukan atau sudah tidak aktif.';
@@ -207,9 +221,12 @@ final class KoordinatorLowonganController
                 exit('Permintaan tidak valid. Silakan muat ulang halaman.');
             }
 
-            $form = $this->readForm();
-
-            $error = $this->validate($form);
+            try {
+                $form = $this->readForm();
+                $error = $this->validate($form);
+            } catch (InvalidArgumentException $e) {
+                $error = $e->getMessage();
+            }
 
             if ($error === null) {
                 $userId = (int) (
@@ -235,10 +252,11 @@ final class KoordinatorLowonganController
                     $error = $this->dbError($e);
                 } catch (Throwable $e) {
 
-                    error_log(
-                        'Gagal membuat lowongan: '
-                            . $e->getMessage()
-                    );
+                    error_log(sprintf(
+                        'Gagal membuat lowongan [%s]: %s',
+                        get_class($e),
+                        $e->getMessage()
+                    ));
 
                     $error = 'Lowongan belum dapat dibuat. Silakan coba kembali.';
                 }
@@ -325,9 +343,12 @@ final class KoordinatorLowonganController
                 exit('Permintaan tidak valid. Silakan muat ulang halaman.');
             }
 
-            $form = $this->readForm();
-
-            $error = $this->validate($form);
+            try {
+                $form = $this->readForm();
+                $error = $this->validate($form);
+            } catch (InvalidArgumentException $e) {
+                $error = $e->getMessage();
+            }
 
             if ($error === null) {
                 try {

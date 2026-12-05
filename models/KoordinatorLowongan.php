@@ -117,6 +117,7 @@ final class KoordinatorLowongan
     public function create(array $data, int $userId): int
     {
         global $pdo;
+        (new FormasiDokumen())->validateInput($data);
         $sql = "
             INSERT INTO formasi_magang (
                 mitra_id,
@@ -198,6 +199,7 @@ final class KoordinatorLowongan
     public function update(int $id, array $data): bool
     {
         global $pdo;
+        (new FormasiDokumen())->validateInput($data);
         $sql = "
         UPDATE formasi_magang f
         SET
@@ -240,6 +242,11 @@ final class KoordinatorLowongan
                 ':id' => $id,
                 ':mitra_id' => $data['mitra_id'],
             ]);
+            if ($stmt->rowCount() !== 1) {
+                throw new RuntimeException(
+                    'Lowongan tidak diperbarui. Periksa kembali mitra dan kuota.'
+                );
+            }
             (new FormasiDokumen())->synchronize($id, $data);
             $pdo->commit();
             return true;

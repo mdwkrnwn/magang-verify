@@ -9,7 +9,6 @@ class DashboardDosen
     public function getBimbingan(int $userId): array
     {
         global $pdo;
-
         $stmt = $pdo->prepare(
             "SELECT pm.id AS penempatan_id, pm.status AS status_penempatan,
                     pm.tanggal_mulai, pm.tanggal_selesai,

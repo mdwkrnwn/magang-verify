@@ -51,14 +51,34 @@ final class FormasiDokumen
 
     public function formValuesForFormasi(int $formasiId): array
     {
-        return $this->formValuesFromRequirements(
-            $this->getForFormasiOrDefaults($formasiId)
-        );
+        $requirements = $this->getForFormasi($formasiId);
+        if (!$requirements) {
+            global $pdo;
+            $applications = $pdo->prepare(
+                'SELECT EXISTS(
+                    SELECT 1 FROM pendaftaran_magang WHERE formasi_id = :formasi_id
+                 )'
+            );
+            $applications->execute(['formasi_id' => $formasiId]);
+            if ($this->toBoolean($applications->fetchColumn())) {
+                $requirements = array_map(
+                    fn(array $row): array => $this->formatRequirement($row, true),
+                    self::DEFAULTS
+                );
+            }
+        }
+
+        return $this->formValuesFromRequirements($requirements);
     }
 
     public static function defaultFormValues(): array
     {
         return self::formValuesFromRequirements(self::DEFAULTS);
+    }
+
+    public function validateInput(array $input): void
+    {
+        $this->normalizeInput($input);
     }
 
     public function ensureDefaults(int $formasiId): array
@@ -79,12 +99,7 @@ final class FormasiDokumen
              VALUES (:formasi_id, :nama_dokumen, :wajib, :urutan)'
         );
         foreach (self::DEFAULTS as $index => $requirement) {
-            $insert->execute([
-                'formasi_id' => $formasiId,
-                'nama_dokumen' => $requirement['nama_dokumen'],
-                'wajib' => $requirement['wajib'],
-                'urutan' => $index,
-            ]);
+            $this->insertRequirement($insert, $formasiId, $requirement, $index);
         }
 
         return $this->getForFormasi($formasiId);
@@ -213,12 +228,7 @@ final class FormasiDokumen
                 ]);
                 continue;
             }
-            $insert->execute([
-                'formasi_id' => $formasiId,
-                'nama_dokumen' => $requirement['nama_dokumen'],
-                'wajib' => $requirement['wajib'],
-                'urutan' => $index,
-            ]);
+            $this->insertRequirement($insert, $formasiId, $requirement, $index);
         }
     }
 
@@ -246,6 +256,9 @@ final class FormasiDokumen
                 if ($name === '') {
                     continue;
                 }
+                if (preg_match('/[\x00-\x08\x0B\x0C\x0E-\x1F\x7F]/', $name)) {
+                    throw new InvalidArgumentException('Nama dokumen mengandung karakter yang tidak valid.');
+                }
                 if (mb_strlen($name) > 150) {
                     throw new InvalidArgumentException('Nama dokumen maksimal 150 karakter.');
                 }
@@ -258,10 +271,16 @@ final class FormasiDokumen
             }
         }
 
-        if (!$wanted) {
-            throw new InvalidArgumentException('Tambahkan minimal satu persyaratan dokumen.');
-        }
         return $wanted;
+    }
+
+    private function insertRequirement(PDOStatement $statement, int $formasiId, array $requirement, int $order): void
+    {
+        $statement->bindValue(':formasi_id', $formasiId, PDO::PARAM_INT);
+        $statement->bindValue(':nama_dokumen', $requirement['nama_dokumen'], PDO::PARAM_STR);
+        $statement->bindValue(':wajib', $requirement['wajib'], PDO::PARAM_BOOL);
+        $statement->bindValue(':urutan', $order, PDO::PARAM_INT);
+        $statement->execute();
     }
 
     private function formatRequirement(array $row, bool $isDefault = false): array
