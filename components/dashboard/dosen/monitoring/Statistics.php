@@ -47,7 +47,7 @@
             <div>
 
                 <p class="text-sm font-medium text-slate-500">
-                    Berlangsung
+                    Sedang Magang
                 </p>
 
                 <p class="mt-2 text-3xl font-bold text-slate-900">

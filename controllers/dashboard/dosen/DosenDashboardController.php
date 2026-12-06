@@ -13,7 +13,10 @@ class DosenDashboardController
         $userId = (int) ($_SESSION['user']['id'] ?? 0);
         $dashboardModel = new DashboardDosen();    
         $students = $dashboardModel->getBimbingan($userId);
-        $statistics = $dashboardModel->getBimbinganStatistics($userId);
+        $statistics = array_merge(
+            $dashboardModel->getBimbinganStatistics($userId),
+            $dashboardModel->getPlacementStatistics($students)
+        );
         $logbookModel = new Logbook();
         $pendingLogbooks = $logbookModel->getReviewQueue($userId, 'dosen');
         require __DIR__ . '/../../../pages/dashboard/dosen/index.php';

@@ -71,7 +71,6 @@ class Logbook
         $stmt = $pdo->prepare(
             'SELECT lm.id, lm.penempatan_id, lm.minggu_ke, lm.tanggal_mulai,
                     lm.tanggal_selesai, lm.versi_terkini, lm.status,
-                    ((lm.tanggal_selesai - lm.tanggal_mulai) + 1) AS total_hari,
                     COALESCE(d.hari_terisi, 0) AS hari_terisi,
                     COALESCE(d.validasi_menunggu, 0) AS validasi_menunggu,
                     COALESCE(d.validasi_ditolak, 0) AS validasi_ditolak,
@@ -79,14 +78,14 @@ class Logbook
                     COALESCE(s.ttd_mitra, FALSE) AS ttd_mitra,
                     COALESCE(s.ttd_dosen, FALSE) AS ttd_dosen
              FROM logbook_mingguan lm
-             LEFT JOIN (
-                 SELECT logbook_id,
-                        COUNT(*) AS hari_terisi,
-                        COUNT(*) FILTER (WHERE status_validasi = \'menunggu\') AS validasi_menunggu,
-                        COUNT(*) FILTER (WHERE status_validasi = \'ditolak\') AS validasi_ditolak
-                 FROM logbook_harian
-                 GROUP BY logbook_id
-             ) d ON d.logbook_id = lm.id
+             LEFT JOIN LATERAL (
+                 SELECT COUNT(*) AS hari_terisi,
+                        COUNT(*) FILTER (WHERE lh.status_validasi = \'menunggu\') AS validasi_menunggu,
+                        COUNT(*) FILTER (WHERE lh.status_validasi = \'ditolak\') AS validasi_ditolak
+                 FROM logbook_harian lh
+                 WHERE lh.logbook_id = lm.id
+                   AND lh.tanggal BETWEEN lm.tanggal_mulai AND lm.tanggal_selesai
+             ) d ON TRUE
              LEFT JOIN (
                  SELECT lr.logbook_id,
                         BOOL_OR(ltt.tahap = \'mahasiswa\') AS ttd_mahasiswa,
@@ -105,7 +104,14 @@ class Logbook
 
         $stmt->execute(['placement_id' => $placementId]);
 
-        return $stmt->fetchAll(PDO::FETCH_ASSOC);
+        $weeks = $stmt->fetchAll(PDO::FETCH_ASSOC);
+        foreach ($weeks as &$week) {
+            $week['total_hari'] = count($this->getExpectedDates($week));
+            $week['hari_terisi'] = (int) $week['hari_terisi'];
+        }
+        unset($week);
+
+        return $weeks;
     }
 
     public function getWeek(int $weekId, int $userId): ?array
@@ -392,20 +398,45 @@ class Logbook
             throw new RuntimeException('Minggu logbook tidak ditemukan.');
         }
         $this->assertStudentCanEdit($week);
+        $expectedDays = (int) ($week['completeness']['expected'] ?? 0);
+        if ((int) ($week['completeness']['filled'] ?? 0) >= $expectedDays) {
+            throw new RuntimeException('Semua tanggal dalam periode minggu logbook sudah terisi.');
+        }
 
         $date = $this->validateDailyData($week, $data);
         $storedFile = null;
 
-        if ($file && (($file['error'] ?? UPLOAD_ERR_NO_FILE) !== UPLOAD_ERR_NO_FILE)) {
-            $storedFile = $this->storeEvidence($file, $userId, $weekId, $date);
-        }
-
         $pdo->beginTransaction();
         try {
+            $lockWeek = $pdo->prepare('SELECT id FROM logbook_mingguan WHERE id = :week_id FOR UPDATE');
+            $lockWeek->execute(['week_id' => $weekId]);
+            if ($lockWeek->fetchColumn() === false) {
+                throw new RuntimeException('Minggu logbook tidak ditemukan.');
+            }
+
             $exists = $pdo->prepare('SELECT id FROM logbook_harian WHERE logbook_id = :logbook_id AND tanggal = :tanggal LIMIT 1');
             $exists->execute(['logbook_id' => $weekId, 'tanggal' => $date]);
             if ($exists->fetchColumn() !== false) {
                 throw new RuntimeException('Logbook untuk tanggal tersebut sudah ada.');
+            }
+
+            $count = $pdo->prepare(
+                'SELECT COUNT(*)
+                 FROM logbook_harian
+                 WHERE logbook_id = :logbook_id
+                   AND tanggal BETWEEN :tanggal_mulai AND :tanggal_selesai'
+            );
+            $count->execute([
+                'logbook_id' => $weekId,
+                'tanggal_mulai' => $week['tanggal_mulai'],
+                'tanggal_selesai' => $week['tanggal_selesai'],
+            ]);
+            if ((int) $count->fetchColumn() >= $expectedDays) {
+                throw new RuntimeException('Semua tanggal dalam periode minggu logbook sudah terisi.');
+            }
+
+            if ($file && (($file['error'] ?? UPLOAD_ERR_NO_FILE) !== UPLOAD_ERR_NO_FILE)) {
+                $storedFile = $this->storeEvidence($file, $userId, $weekId, $date);
             }
 
             $validation = $data['status_kehadiran'] === 'tidak_hadir' ? 'menunggu' : 'tidak_perlu';
@@ -1197,17 +1228,17 @@ class Logbook
 
     public function getCompleteness(array $week): array
     {
-        $start = new DateTimeImmutable((string) $week['tanggal_mulai']);
+        $expected = $this->getExpectedDates($week);
         $end = new DateTimeImmutable((string) $week['tanggal_selesai']);
-        $expected = [];
-        for ($date = $start; $date <= $end; $date = $date->modify('+1 day')) {
-            $expected[] = $date->format('Y-m-d');
-        }
 
         $daily = $week['daily'] ?? [];
         $indexed = [];
+        $expectedDates = array_fill_keys($expected, true);
         foreach ($daily as $item) {
-            $indexed[(string) $item['tanggal']] = $item;
+            $date = (string) $item['tanggal'];
+            if (isset($expectedDates[$date])) {
+                $indexed[$date] = $item;
+            }
         }
 
         $missing = [];
@@ -1237,6 +1268,18 @@ class Logbook
             'complete' => count($missing) === 0 && $pendingValidation === 0 && $rejectedValidation === 0,
             'period_ended' => new DateTimeImmutable('today') >= $end,
         ];
+    }
+
+    private function getExpectedDates(array $week): array
+    {
+        $start = new DateTimeImmutable((string) $week['tanggal_mulai']);
+        $end = new DateTimeImmutable((string) $week['tanggal_selesai']);
+        $dates = [];
+        for ($date = $start; $date <= $end; $date = $date->modify('+1 day')) {
+            $dates[] = $date->format('Y-m-d');
+        }
+
+        return $dates;
     }
 
     public function statusLabel(string $status): string

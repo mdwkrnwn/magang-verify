@@ -175,13 +175,15 @@ $weeklyLogbookList = renderComponent(
     [
         'placement' => ['id' => 5, 'status' => 'berlangsung', 'nama_perusahaan' => 'Mitra Fixture', 'judul' => 'Developer', 'tanggal_mulai' => '2026-10-01', 'tanggal_selesai' => '2026-12-01'],
         'placements' => [],
-        'weeks' => [['id' => 21, 'minggu_ke' => 2, 'status' => 'draft', 'tanggal_mulai' => '2026-10-12', 'tanggal_selesai' => '2026-10-18', 'hari_terisi' => 5, 'validasi_menunggu' => 1, 'validasi_ditolak' => 2]],
+        'weeks' => [['id' => 21, 'minggu_ke' => 2, 'status' => 'draft', 'tanggal_mulai' => '2026-10-12', 'tanggal_selesai' => '2026-10-18', 'hari_terisi' => 5, 'total_hari' => 7, 'validasi_menunggu' => 1, 'validasi_ditolak' => 2]],
         'nextWeek' => null,
         'summary' => ['total' => 1, 'disetujui' => 0, 'menunggu' => 0, 'revisi' => 0],
     ]
 );
 expectContains($weeklyLogbookList, 'Validasi menunggu: 1', 'weekly logbook list displays waiting validation count');
 expectContains($weeklyLogbookList, 'Validasi ditolak: 2', 'weekly logbook list displays rejected validation count');
+expectContains($weeklyLogbookList, 'Hari terisi: 5 / 7', 'weekly logbook list displays period-based completeness');
+expectContains($weeklyLogbookList, 'Tambah hari', 'incomplete weekly logbook can add a day');
 $rejectedWeeklyReport = renderComponent(
     __DIR__ . '/../components/dashboard/mahasiswa/laporan/WeeklyActivities.php',
     ['selectedLogbook' => ['id' => 12], 'selectedWeek' => 2, 'weeklyActivities' => [[

@@ -128,6 +128,8 @@ class LogbookController
             exit('Minggu logbook tidak ditemukan.');
         }
 
+        $filledDays = (int) ($week['completeness']['filled'] ?? 0);
+
         require __DIR__ . '/../../../pages/dashboard/mahasiswa/logbook/detail.php';
     }
 

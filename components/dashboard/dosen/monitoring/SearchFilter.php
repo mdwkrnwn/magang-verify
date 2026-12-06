@@ -5,7 +5,7 @@
         <div>
 
             <h2 class="text-base font-semibold text-slate-900">
-                Mahasiswa Bimbingan
+                Cari dan filter
             </h2>
 
             <p class="mt-1 text-xs text-slate-500">
@@ -38,6 +38,7 @@
                 <input
                     type="text"
                     id="monitoringSearch"
+                    aria-label="Cari mahasiswa atau perusahaan"
                     placeholder="Cari mahasiswa..."
                     class="w-full py-2.5 pl-9 pr-4 text-sm bg-white border rounded-xl border-slate-200 sm:w-64 focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500"
                 >
@@ -49,6 +50,7 @@
 
             <select
                 id="monitoringStatusFilter"
+                aria-label="Filter status penempatan"
                 class="px-4 py-2.5 text-sm bg-white border rounded-xl border-slate-200 text-slate-600 focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500"
             >
 
@@ -61,7 +63,7 @@
                 </option>
 
                 <option value="berlangsung">
-                    Berlangsung
+                    Sedang Magang
                 </option>
 
                 <option value="menunggu_penilaian">

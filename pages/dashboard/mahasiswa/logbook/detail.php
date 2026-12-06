@@ -3,6 +3,8 @@ $base = url('/');
 $active = 'logbook';
 $week = $week ?? [];
 $completeness = $week['completeness'] ?? [];
+$filledDays = $filledDays ?? (int) ($completeness['filled'] ?? 0);
+$totalDays = (int) ($completeness['expected'] ?? 0);
 $signatures = $week['signatures'] ?? [];
 $locked = in_array($week['status'] ?? '', ['menunggu_dosen', 'disetujui'], true);
 ?>
@@ -42,7 +44,7 @@ $locked = in_array($week['status'] ?? '', ['menunggu_dosen', 'disetujui'], true)
                 </div>
                 <div class="flex flex-wrap gap-2">
                     <a href="<?= e(url('/dashboard/mahasiswa/logbook/download/' . (int) $week['id'])) ?>" class="inline-flex items-center justify-center px-4 py-2.5 text-sm font-semibold text-gray-700 bg-white border border-gray-200 rounded-xl hover:bg-gray-50">Download Minggu</a>
-                    <?php if (!$locked): ?>
+                    <?php if (!$locked && $filledDays < $totalDays): ?>
                         <a href="<?= e(url('/dashboard/mahasiswa/logbook/hari/tambah/' . (int) $week['id'])) ?>" class="inline-flex items-center justify-center px-4 py-2.5 text-sm font-semibold text-white bg-blue-600 rounded-xl hover:bg-blue-700">Tambah Hari</a>
                     <?php endif; ?>
                 </div>
@@ -51,7 +53,7 @@ $locked = in_array($week['status'] ?? '', ['menunggu_dosen', 'disetujui'], true)
             <div class="grid grid-cols-1 gap-4 mb-5 sm:grid-cols-2 xl:grid-cols-4">
                 <div class="p-4 bg-white border border-gray-100 shadow-sm rounded-2xl">
                     <p class="text-xs text-gray-400">Hari terisi</p>
-                    <p class="mt-1 text-xl font-bold text-gray-900"><?= e((string) $completeness['filled']) ?> / <?= e((string) $completeness['expected']) ?></p>
+                    <p class="mt-1 text-xl font-bold text-gray-900"><?= e((string) $filledDays) ?> / <?= e((string) $totalDays) ?></p>
                 </div>
                 <div class="p-4 bg-white border border-gray-100 shadow-sm rounded-2xl">
                     <p class="text-xs text-gray-400">Validasi menunggu</p>

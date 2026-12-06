@@ -14,7 +14,10 @@ class DashboardDosen
                     pm.tanggal_mulai, pm.tanggal_selesai,
                     p.id AS pendaftaran_id, prof.id AS mahasiswa_id,
                     prof.nim, prof.program_studi, u.name AS mahasiswa_nama,
-                    f.judul, m.nama_perusahaan
+                    f.judul, m.nama_perusahaan,
+                    COALESCE(lb.minggu_total, 0) AS logbook_minggu_total,
+                    COALESCE(lb.hari_total, 0) AS logbook_hari_total,
+                    COALESCE(lb.hari_terisi, 0) AS logbook_hari_terisi
              FROM penempatan_magang pm
              INNER JOIN profil_dosen pd ON pd.id = pm.dosen_pembimbing_id
              INNER JOIN pendaftaran_magang p ON p.id = pm.pendaftaran_id
@@ -22,6 +25,18 @@ class DashboardDosen
              INNER JOIN users u ON u.id = prof.user_id
              INNER JOIN formasi_magang f ON f.id = p.formasi_id
              INNER JOIN mitra m ON m.id = f.mitra_id
+             LEFT JOIN LATERAL (
+                 SELECT COUNT(lm.id) AS minggu_total,
+                        COALESCE(SUM((lm.tanggal_selesai - lm.tanggal_mulai) + 1), 0) AS hari_total,
+                        COALESCE(SUM(h.hari_terisi), 0) AS hari_terisi
+                 FROM logbook_mingguan lm
+                 LEFT JOIN LATERAL (
+                     SELECT COUNT(*) AS hari_terisi
+                     FROM logbook_harian lh
+                     WHERE lh.logbook_id = lm.id
+                 ) h ON TRUE
+                 WHERE lm.penempatan_id = pm.id
+             ) lb ON TRUE
              WHERE pd.user_id = :user_id
              ORDER BY CASE pm.status WHEN 'berlangsung' THEN 0 WHEN 'persiapan' THEN 1 ELSE 2 END,
                       pm.tanggal_mulai DESC, pm.id DESC"
@@ -30,6 +45,9 @@ class DashboardDosen
         $placements = $stmt->fetchAll(PDO::FETCH_ASSOC);
 
         foreach ($placements as &$placement) {
+            $placement['logbook_minggu_total'] = (int) $placement['logbook_minggu_total'];
+            $placement['logbook_hari_total'] = (int) $placement['logbook_hari_total'];
+            $placement['logbook_hari_terisi'] = (int) $placement['logbook_hari_terisi'];
             $placement['status_label'] = match ($placement['status_penempatan']) {
                 'berlangsung' => 'Sedang Magang',
                 'persiapan' => 'Persiapan',
@@ -51,7 +69,9 @@ class DashboardDosen
         $stmt = $pdo->prepare(
             "SELECT pm.id AS penempatan_id, pm.status AS status_penempatan,
                     pm.tanggal_mulai, pm.tanggal_selesai,
-                    prof.id AS mahasiswa_id, prof.nim, prof.program_studi,
+                    pm.tanggal_penetapan,
+                    prof.id AS mahasiswa_id, prof.user_id AS mahasiswa_user_id,
+                    prof.nim, prof.program_studi,
                     u.name AS mahasiswa_nama, f.judul, m.nama_perusahaan,
                     m.alamat AS lokasi_perusahaan
              FROM penempatan_magang pm
@@ -107,6 +127,75 @@ class DashboardDosen
             'berlangsung' => (int) ($row['total_berlangsung'] ?? 0),
             'persiapan' => (int) ($row['total_persiapan'] ?? 0),
             'logbook_pending' => (int) ($row['total_logbook_pending'] ?? 0),
+        ];
+    }
+
+    public function getPlacementStatistics(array $placements): array
+    {
+        $statistics = [
+            'mahasiswa' => count($placements),
+            'berlangsung' => 0,
+            'persiapan' => 0,
+            'menunggu_penilaian' => 0,
+            'selesai' => 0,
+        ];
+
+        foreach ($placements as $placement) {
+            $status = (string) ($placement['status_penempatan'] ?? '');
+            if (array_key_exists($status, $statistics)) {
+                $statistics[$status]++;
+            }
+        }
+
+        return $statistics;
+    }
+
+    public function getVerificationSummaryForLecturer(int $userId, int $placementId): array
+    {
+        global $pdo;
+
+        $owner = $pdo->prepare(
+            'SELECT prof.id AS mahasiswa_id, prof.user_id AS mahasiswa_user_id
+             FROM penempatan_magang pm
+             INNER JOIN profil_dosen pd ON pd.id = pm.dosen_pembimbing_id
+             INNER JOIN pendaftaran_magang p ON p.id = pm.pendaftaran_id
+             INNER JOIN profil_mahasiswa prof ON prof.id = p.mahasiswa_id
+             WHERE pm.id = :placement_id AND pd.user_id = :user_id
+             LIMIT 1'
+        );
+        $owner->execute(['placement_id' => $placementId, 'user_id' => $userId]);
+        $student = $owner->fetch(PDO::FETCH_ASSOC);
+        if (!$student) {
+            throw new RuntimeException('Penempatan tidak ditemukan atau bukan dalam kewenangan Anda.');
+        }
+
+        $certificateStmt = $pdo->prepare(
+            'SELECT status_verifikasi, COUNT(*) AS total
+             FROM sertifikat
+             WHERE user_id = :user_id
+             GROUP BY status_verifikasi'
+        );
+        $certificateStmt->execute(['user_id' => (int) $student['mahasiswa_user_id']]);
+
+        $portfolioStmt = $pdo->prepare(
+            'SELECT status_verifikasi, COUNT(*) AS total
+             FROM portofolios
+             WHERE mahasiswa_id = :mahasiswa_id
+             GROUP BY status_verifikasi'
+        );
+        $portfolioStmt->execute(['mahasiswa_id' => (int) $student['mahasiswa_id']]);
+
+        $groupCounts = static function (array $rows): array {
+            $counts = [];
+            foreach ($rows as $row) {
+                $counts[(string) $row['status_verifikasi']] = (int) $row['total'];
+            }
+            return $counts;
+        };
+
+        return [
+            'sertifikat' => $groupCounts($certificateStmt->fetchAll(PDO::FETCH_ASSOC)),
+            'portofolio' => $groupCounts($portfolioStmt->fetchAll(PDO::FETCH_ASSOC)),
         ];
     }
 

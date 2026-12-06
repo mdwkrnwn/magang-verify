@@ -16,14 +16,19 @@ class MahasiswaBimbinganController
 
         try {
             $students = $model->getBimbingan($userId);
-            $statistics = $model->getBimbinganStatistics($students);
+            $statistics = $model->getPlacementStatistics($students);
         } catch (Throwable $e) {
             error_log('Gagal memuat mahasiswa bimbingan: ' . $e->getMessage());
 
             http_response_code(500);
 
             $students = [];
-            $statistics = ['mahasiswa' => 0];
+            $statistics = [
+                'mahasiswa' => 0,
+                'berlangsung' => 0,
+                'persiapan' => 0,
+                'selesai' => 0,
+            ];
         }
 
         $active = 'bimbingan';
