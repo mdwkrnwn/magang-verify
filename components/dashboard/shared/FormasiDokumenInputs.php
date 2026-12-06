@@ -1,6 +1,8 @@
 <?php
 $requiredValue = (string) ($documentFormValues['dokumen_wajib'] ?? '');
 $optionalValue = (string) ($documentFormValues['dokumen_opsional'] ?? '');
+$documentSectionClass = $documentSectionClass
+    ?? 'rounded-2xl border border-slate-200 bg-white p-5 shadow-sm sm:p-6';
 $documentGroups = [
     [
         'name' => 'dokumen_wajib',
@@ -19,7 +21,7 @@ $documentGroups = [
 ];
 ?>
 
-<section class="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm sm:p-6">
+<section class="<?= e($documentSectionClass) ?>">
     <div class="mb-5">
         <h2 class="font-semibold text-slate-900">Dokumen Persyaratan</h2>
         <p class="mt-1 text-sm text-slate-500">Tambahkan nama dokumen; tekan Enter atau tempel beberapa nama yang dipisahkan baris baru.</p>

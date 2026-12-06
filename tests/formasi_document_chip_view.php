@@ -25,6 +25,10 @@ $checks = [
     'remove and add buttons do not submit the form' => substr_count($html, 'type="button"') === 5,
     'required and optional labels are clear' => str_contains($html, 'Mahasiswa harus mengunggah setiap dokumen')
         && str_contains($html, 'Mahasiswa boleh melewati dokumen'),
+    'shared component keeps its default card layout' => str_contains(
+        $html,
+        'class="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm sm:p-6"'
+    ),
     'inputs expose informative placeholders and limits' => str_contains($html, 'maxlength="150"')
         && str_contains($html, 'Contoh: Surat rekomendasi')
         && str_contains($html, 'Contoh: Portofolio'),

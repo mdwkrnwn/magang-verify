@@ -315,7 +315,11 @@ $isEdit = $mode === 'edit';
 
                 </div>
 
-                <?php $documentFormValues = $values; include __DIR__ . '/../../../../components/dashboard/shared/FormasiDokumenInputs.php'; ?>
+                <?php
+                $documentFormValues = $values;
+                $documentSectionClass = 'border-t border-slate-100 px-5 py-5 sm:px-7 sm:py-7';
+                include __DIR__ . '/../../../../components/dashboard/shared/FormasiDokumenInputs.php';
+                ?>
 
                 <!-- Form Actions -->
                 <div class="flex flex-col-reverse gap-3 border-t border-slate-100 bg-slate-50/70 px-5 py-5 sm:flex-row sm:justify-end sm:px-7">

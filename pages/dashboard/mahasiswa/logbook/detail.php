@@ -15,7 +15,7 @@ $locked = in_array($week['status'] ?? '', ['menunggu_dosen', 'disetujui'], true)
 <body class="bg-slate-50 font-[Poppins] text-gray-900 overflow-x-hidden">
     <?php include __DIR__ . '/../../../../components/dashboard/mahasiswa/Sidebar.php'; ?>
     <?php include __DIR__ . '/../../../../components/dashboard/shared/Header.php'; ?>
-     <main class="min-h-screen pt-20 bg-slate-50 lg:ml-64">
+    <main class="min-h-screen pt-20 bg-slate-50 lg:ml-64">
         <div class="px-4 py-6 mx-auto sm:px-6 sm:py-8 lg:px-8 max-w-8xl">
             <div class="flex flex-col gap-4 mb-6 sm:flex-row sm:items-start sm:justify-between">
                 <div>
@@ -93,43 +93,181 @@ $locked = in_array($week['status'] ?? '', ['menunggu_dosen', 'disetujui'], true)
                 </div>
             <?php endif; ?>
 
-            <section class="overflow-hidden bg-white border border-gray-100 shadow-sm rounded-2xl">
-                <div class="px-5 py-4 border-b border-gray-100">
-                    <h2 class="text-base font-semibold text-gray-900">Aktivitas Harian</h2>
+
+            <section class="overflow-hidden bg-white border border-gray-200 shadow-sm rounded-2xl">
+
+                <!-- Header -->
+                <div class="flex flex-col gap-1 px-5 py-4 border-b border-gray-100 sm:flex-row sm:items-center sm:justify-between">
+                    <div>
+                        <h2 class="text-base font-semibold text-gray-900">
+                            Aktivitas Harian
+                        </h2>
+                        <p class="mt-1 text-xs text-gray-500">
+                            Rincian kehadiran dan kegiatan selama minggu ini.
+                        </p>
+                    </div>
+
+                    <span class="inline-flex items-center self-start px-3 py-1 text-xs font-medium text-gray-600 bg-gray-100 rounded-full sm:self-center">
+                        <?= count($week['daily'] ?? []) ?> Hari Terisi
+                    </span>
                 </div>
+
+                <!-- Table -->
                 <div class="overflow-x-auto">
-                    <table class="w-full min-w-[760px] text-sm">
-                        <thead class="bg-gray-50">
-                            <tr>
-                                <th class="px-4 py-3 text-xs font-semibold text-left text-gray-500">Hari, Tanggal</th>
-                                <th class="px-4 py-3 text-xs font-semibold text-left text-gray-500">Jam Masuk</th>
-                                <th class="px-4 py-3 text-xs font-semibold text-left text-gray-500">Jam Pulang</th>
-                                <th class="px-4 py-3 text-xs font-semibold text-left text-gray-500">Kegiatan</th>
-                                <th class="px-4 py-3 text-xs font-semibold text-left text-gray-500">Status</th>
-                                <th class="px-4 py-3"></th>
+                    <table class="w-full min-w-[850px] text-sm">
+                        <thead>
+                            <tr class="bg-gray-50/80">
+                                <th class="px-5 py-3.5 text-xs font-semibold tracking-wide text-left text-gray-500">
+                                    Hari, Tanggal
+                                </th>
+                                <th class="px-4 py-3.5 text-xs font-semibold tracking-wide text-left text-gray-500">
+                                    Jam Masuk
+                                </th>
+                                <th class="px-4 py-3.5 text-xs font-semibold tracking-wide text-left text-gray-500">
+                                    Jam Pulang
+                                </th>
+                                <th class="px-4 py-3.5 text-xs font-semibold tracking-wide text-left text-gray-500">
+                                    Kegiatan
+                                </th>
+                                <th class="px-4 py-3.5 text-xs font-semibold tracking-wide text-left text-gray-500">
+                                    Status
+                                </th>
+                                <th class="w-20 px-5 py-3.5 text-xs font-semibold tracking-wide text-right text-gray-500">
+                                    Aksi
+                                </th>
                             </tr>
                         </thead>
+
                         <tbody class="divide-y divide-gray-100">
                             <?php foreach (($week['daily'] ?? []) as $day): ?>
-                                <tr>
-                                    <td class="px-4 py-4 font-medium text-gray-800"><?= e(date('D, d M Y', strtotime($day['tanggal']))) ?></td>
-                                    <td class="px-4 py-4 text-gray-600"><?= e($day['jam_masuk'] ?: '-') ?></td>
-                                    <td class="px-4 py-4 text-gray-600"><?= e($day['jam_pulang'] ?: '-') ?></td>
-                                    <td class="px-4 py-4 text-gray-700">
-                                        <div class="max-w-md whitespace-pre-line"><?= e($day['kegiatan']) ?></div><?php if ($day['status_kehadiran'] === 'tidak_hadir'): ?><div class="mt-1 text-xs text-amber-700">Alasan: <?= e($day['alasan_ketidakhadiran']) ?></div><?php endif; ?>
+                                <tr class="transition-colors hover:bg-gray-50/70">
+
+                                    <!-- Tanggal -->
+                                    <td class="px-5 py-4 align-top">
+                                        <p class="font-semibold text-gray-800">
+                                            <?= e(date('D, d M Y', strtotime($day['tanggal']))) ?>
+                                        </p>
                                     </td>
-                                    <td class="px-4 py-4"><?php $daily = $day;
-                                                            include __DIR__ . '/../../../../components/dashboard/mahasiswa/logbook/DailyValidationStatus.php'; ?></td>
-                                    <td class="px-4 py-4 text-right"><?php if (!$locked): ?><a href="<?= e(url('/dashboard/mahasiswa/logbook/hari/edit/' . (int) $day['id'])) ?>" class="text-xs font-semibold text-blue-600 hover:text-blue-700">Edit</a><?php endif; ?></td>
+
+                                    <!-- Jam Masuk -->
+                                    <td class="px-4 py-4 align-top whitespace-nowrap">
+                                        <span class="text-gray-700">
+                                            <?= e($day['jam_masuk'] ?: '-') ?>
+                                        </span>
+                                    </td>
+
+                                    <!-- Jam Pulang -->
+                                    <td class="px-4 py-4 align-top whitespace-nowrap">
+                                        <span class="text-gray-700">
+                                            <?= e($day['jam_pulang'] ?: '-') ?>
+                                        </span>
+                                    </td>
+
+                                    <!-- Kegiatan -->
+                                    <td class="px-4 py-4 align-top">
+                                        <div class="max-w-sm leading-6 text-gray-700 break-words whitespace-pre-line">
+                                            <?= e($day['kegiatan']) ?>
+                                        </div>
+
+                                        <?php if ($day['status_kehadiran'] === 'tidak_hadir'): ?>
+                                            <div class="flex gap-1.5 mt-2 text-xs leading-5 text-amber-700">
+                                                <svg
+                                                    xmlns="http://www.w3.org/2000/svg"
+                                                    class="w-4 h-4 mt-0.5 shrink-0"
+                                                    viewBox="0 0 24 24"
+                                                    fill="none"
+                                                    stroke="currentColor"
+                                                    stroke-width="1.8"
+                                                    stroke-linecap="round"
+                                                    stroke-linejoin="round"
+                                                    aria-hidden="true">
+                                                    <path d="M12 9v4" />
+                                                    <path d="M12 17h.01" />
+                                                    <path d="M10.3 3.9 2.7 17a2 2 0 0 0 1.7 3h15.2a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0Z" />
+                                                </svg>
+                                                <span>
+                                                    Alasan: <?= e($day['alasan_ketidakhadiran']) ?>
+                                                </span>
+                                            </div>
+                                        <?php endif; ?>
+                                    </td>
+
+                                    <!-- Status -->
+                                    <td class="px-4 py-4 align-top">
+                                        <?php
+                                        $daily = $day;
+                                        include __DIR__ . '/../../../../components/dashboard/mahasiswa/logbook/DailyValidationStatus.php';
+                                        ?>
+                                    </td>
+
+                                    <!-- Aksi -->
+                                    <td class="px-5 py-4 text-right align-top">
+                                        <?php if (!$locked): ?>
+                                            <a
+                                                href="<?= e(url('/dashboard/mahasiswa/logbook/hari/edit/' . (int) $day['id'])) ?>"
+                                                class="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold text-blue-600 transition-colors rounded-lg hover:bg-blue-50 hover:text-blue-700">
+
+                                                <svg
+                                                    xmlns="http://www.w3.org/2000/svg"
+                                                    class="w-3.5 h-3.5"
+                                                    viewBox="0 0 24 24"
+                                                    fill="none"
+                                                    stroke="currentColor"
+                                                    stroke-width="1.8"
+                                                    stroke-linecap="round"
+                                                    stroke-linejoin="round"
+                                                    aria-hidden="true">
+                                                    <path d="m16 4 4 4" />
+                                                    <path d="M4 20h4l11-11a2.8 2.8 0 0 0-4-4L4 16v4Z" />
+                                                </svg>
+
+                                                Edit
+                                            </a>
+                                        <?php else: ?>
+                                            <span class="text-xs text-gray-300">—</span>
+                                        <?php endif; ?>
+                                    </td>
+
                                 </tr>
                             <?php endforeach; ?>
-                            <?php if (!$week['daily']): ?><tr>
-                                    <td colspan="6" class="px-4 py-10 text-sm text-center text-gray-400">Belum ada aktivitas harian.</td>
-                                </tr><?php endif; ?>
+
+                            <!-- Empty State -->
+                            <?php if (empty($week['daily'])): ?>
+                                <tr>
+                                    <td colspan="6" class="px-5 text-center py-14">
+                                        <div class="flex flex-col items-center">
+                                            <div class="flex items-center justify-center w-12 h-12 text-gray-400 bg-gray-100 rounded-2xl">
+                                                <svg
+                                                    xmlns="http://www.w3.org/2000/svg"
+                                                    class="w-6 h-6"
+                                                    viewBox="0 0 24 24"
+                                                    fill="none"
+                                                    stroke="currentColor"
+                                                    stroke-width="1.8"
+                                                    stroke-linecap="round"
+                                                    stroke-linejoin="round"
+                                                    aria-hidden="true">
+                                                    <rect x="3" y="5" width="18" height="16" rx="2" />
+                                                    <path d="M16 3v4M8 3v4M3 10h18" />
+                                                </svg>
+                                            </div>
+
+                                            <p class="mt-3 text-sm font-semibold text-gray-800">
+                                                Belum ada aktivitas harian
+                                            </p>
+
+                                            <p class="mt-1 text-xs text-gray-500">
+                                                Aktivitas harian untuk minggu ini belum tersedia.
+                                            </p>
+                                        </div>
+                                    </td>
+                                </tr>
+                            <?php endif; ?>
                         </tbody>
                     </table>
                 </div>
             </section>
+
 
             <section class="p-5 mt-5 bg-white border border-gray-100 shadow-sm rounded-2xl">
                 <h2 class="text-base font-semibold text-gray-900">Tanda Tangan</h2>
