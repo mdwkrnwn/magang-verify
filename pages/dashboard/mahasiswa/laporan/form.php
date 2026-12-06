@@ -1,10 +1,19 @@
 <?php
 
 $base = url('/');
-
 $active = 'laporan';
-
-$formAction = url('/dashboard/mahasiswa/laporan/tambah');
+$formAction = url('/dashboard/mahasiswa/laporan/tambah?penempatan=' . (int) $placement['id']);
+$availableTypes = $availableTypes ?? [];
+$availableWeekNumbers = $availableWeekNumbers ?? [];
+$creationOptions = $creationOptions ?? [];
+$availableLogbookWeeks = array_values(array_filter(
+    $logbookWeeks,
+    static fn(array $week): bool => in_array(
+        (int) ($week['minggu_ke'] ?? 0),
+        $availableWeekNumbers,
+        true
+    )
+));
 
 $weeklyTemplate = null;
 $finalTemplate = null;
@@ -107,6 +116,7 @@ foreach ($templates as $template) {
                 <!-- =================================================
                      FORM
                 ================================================== -->
+                <?php if ($availableTypes): ?>
                 <form
                     action="<?= e($formAction) ?>"
                     method="POST"
@@ -139,24 +149,13 @@ foreach ($templates as $template) {
                             class="w-full px-4 py-3 text-sm text-gray-900 transition bg-white border border-gray-300 outline-none rounded-xl focus:border-blue-500 focus:ring-2 focus:ring-blue-500/20"
                             required>
 
-                            <option
-                                value="laporan_mingguan"
-                                <?= $form['jenis_laporan'] === 'laporan_mingguan'
-                                    ? 'selected'
-                                    : '' ?>>
-                                Laporan Mingguan
-                            </option>
-
-                            <option
-                                value="laporan_akhir"
-                                <?= $form['jenis_laporan'] === 'laporan_akhir'
-                                    ? 'selected'
-                                    : '' ?>
-                                <?= !$finalOpen ? 'disabled' : '' ?>>
-                                Laporan Akhir<?= !$finalOpen
-                                                    ? ' — belum terbuka'
-                                                    : '' ?>
-                            </option>
+                            <?php foreach ($availableTypes as $availableType): ?>
+                                <option
+                                    value="<?= e($availableType) ?>"
+                                    <?= $form['jenis_laporan'] === $availableType ? 'selected' : '' ?>>
+                                    <?= $availableType === LaporanMagang::WEEKLY ? 'Laporan Mingguan' : 'Laporan Akhir' ?>
+                                </option>
+                            <?php endforeach; ?>
 
                         </select>
 
@@ -175,7 +174,7 @@ foreach ($templates as $template) {
                         </label>
 
 
-                        <?php if (!empty($logbookWeeks)): ?>
+                        <?php if ($availableLogbookWeeks): ?>
 
                             <select
                                 id="minggu-ke"
@@ -183,7 +182,7 @@ foreach ($templates as $template) {
                                 class="w-full px-4 py-3 text-sm text-gray-900 transition bg-white border border-gray-300 outline-none rounded-xl focus:border-blue-500 focus:ring-2 focus:ring-blue-500/20"
                                 required>
 
-                                <?php foreach ($logbookWeeks as $week): ?>
+                                <?php foreach ($availableLogbookWeeks as $week): ?>
 
                                     <option
                                         value="<?= (int) $week['minggu_ke'] ?>"
@@ -211,7 +210,7 @@ foreach ($templates as $template) {
                         <?php else: ?>
 
                             <div class="p-4 text-sm border rounded-xl border-amber-200 bg-amber-50 text-amber-700">
-                                Belum ada Logbook mingguan untuk penempatan ini.
+                                Tidak ada minggu Logbook yang dapat dipilih. Minggu yang sudah dilaporkan tidak dapat dibuat ulang.
                             </div>
 
                         <?php endif; ?>
@@ -347,6 +346,35 @@ foreach ($templates as $template) {
                     </div>
 
                 </form>
+
+                <?php else: ?>
+                    <?php
+                    $missingWeeks = $creationOptions['weekly_missing_numbers'] ?? [];
+                    $unverifiedWeeks = $creationOptions['weekly_unverified_numbers'] ?? [];
+                    $finalReport = $creationOptions['final_report'] ?? null;
+                    $actionableReports = $creationOptions['actionable_reports'] ?? [];
+                    $templateUnavailableTypes = $creationOptions['template_unavailable_types'] ?? [];
+                    ?>
+                    <div class="rounded-xl border border-amber-200 bg-amber-50 p-4 text-sm leading-6 text-amber-800" role="status">
+                        <?php if ($actionableReports): ?>
+                            <?php $actionableReport = $actionableReports[0]; ?>
+                            Laporan yang sudah dibuat perlu dilanjutkan melalui fitur unggah atau revisi.
+                            <a class="ml-1 font-semibold underline" href="<?= e(url('/dashboard/mahasiswa/laporan/detail/' . (int) $actionableReport['id'])) ?>">Buka laporan</a>.
+                        <?php elseif ($finalReport): ?>
+                            Laporan akhir untuk penempatan ini sudah dibuat dan tidak dapat dibuat ulang.
+                        <?php elseif ($templateUnavailableTypes): ?>
+                            Template laporan untuk jenis yang tersedia belum aktif. Hubungi pengelola agar template dapat diaktifkan.
+                        <?php elseif ($missingWeeks): ?>
+                            Laporan mingguan untuk Minggu ke-<?= e(implode(', Minggu ke-', $missingWeeks)) ?> belum tersedia. Lengkapi Logbook dan buat laporan mingguan yang belum ada.
+                        <?php elseif ($unverifiedWeeks): ?>
+                            Laporan akhir belum dapat dibuat. Tunggu verifikasi laporan mingguan untuk Minggu ke-<?= e(implode(', Minggu ke-', $unverifiedWeeks)) ?>.
+                        <?php elseif (!$finalAvailable): ?>
+                            Belum ada jenis laporan yang dapat dibuat untuk penempatan ini. Pastikan jadwal dan laporan mingguan sudah lengkap.
+                        <?php else: ?>
+                            Belum ada jenis laporan yang dapat dibuat untuk penempatan ini.
+                        <?php endif; ?>
+                    </div>
+                <?php endif; ?>
 
             </div>
 

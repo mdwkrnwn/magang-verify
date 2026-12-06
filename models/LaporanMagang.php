@@ -210,19 +210,137 @@ class LaporanMagang
         return $stmt->fetch(PDO::FETCH_ASSOC) ?: null;
     }
 
-    /**
-     * Mengecek apakah laporan akhir sudah boleh dibuat.
-     * Aturan fitur: laporan akhir terbuka pada akhir periode magang.
-     */
-    public function isFinalReportOpen(array $placement): bool
+    public function canUploadReport(string $status): bool
     {
-        $tanggalSelesai = (string) ($placement['tanggal_selesai'] ?? '');
+        return in_array(
+            $status,
+            [self::DRAFT, self::NEEDS_REVISION, self::REJECTED],
+            true
+        );
+    }
 
-        if ($tanggalSelesai === '') {
-            return false;
+    public function getRequiredWeeklyNumbers(array $placement): array
+    {
+        $tanggalMulai = (string) ($placement['tanggal_mulai'] ?? '');
+        $tanggalSelesai = (string) ($placement['tanggal_selesai'] ?? '');
+        if ($tanggalMulai === '' || $tanggalSelesai === '') {
+            return [];
         }
 
-        return (new DateTimeImmutable('today')) >= new DateTimeImmutable($tanggalSelesai);
+        $start = new DateTimeImmutable($tanggalMulai);
+        $placementEnd = new DateTimeImmutable($tanggalSelesai);
+        if ($start > $placementEnd) {
+            return [];
+        }
+
+        $weekNumbers = [];
+        $weekNumber = 1;
+        while ($start <= $placementEnd) {
+            $end = $weekNumber === 1
+                ? $start->modify('sunday this week')
+                : $start->modify('+6 days');
+            if ($end > $placementEnd) {
+                $end = $placementEnd;
+            }
+
+            $weekNumbers[] = $weekNumber++;
+            $start = $end->modify('+1 day');
+        }
+
+        return $weekNumbers;
+    }
+
+    public function getCreationOptions(array $placement, array $reports, array $logbookWeeks): array
+    {
+        $placementId = (int) ($placement['id'] ?? 0);
+        $requiredWeeks = $this->getRequiredWeeklyNumbers($placement);
+        $requiredWeekSet = array_fill_keys($requiredWeeks, true);
+        $weeklyReports = [];
+        $finalReport = null;
+        $actionableReports = [];
+
+        foreach ($reports as $report) {
+            if (
+                isset($report['penempatan_id'])
+                && (int) $report['penempatan_id'] !== $placementId
+            ) {
+                continue;
+            }
+
+            $status = (string) ($report['status'] ?? '');
+            if ($this->canUploadReport($status)) {
+                $actionableReports[] = $report;
+            }
+
+            if (($report['jenis_laporan'] ?? '') === self::WEEKLY) {
+                $weekNumber = (int) ($report['minggu_ke'] ?? 0);
+                if (isset($requiredWeekSet[$weekNumber])) {
+                    $weeklyReports[$weekNumber] = $report;
+                }
+            } elseif (($report['jenis_laporan'] ?? '') === self::FINAL) {
+                $finalReport = $report;
+            }
+        }
+
+        $missingWeeks = [];
+        $unverifiedWeeks = [];
+        $verifiedCount = 0;
+        foreach ($requiredWeeks as $weekNumber) {
+            if (!isset($weeklyReports[$weekNumber])) {
+                $missingWeeks[] = $weekNumber;
+                continue;
+            }
+
+            if (($weeklyReports[$weekNumber]['status'] ?? '') === self::VERIFIED) {
+                $verifiedCount++;
+            } else {
+                $unverifiedWeeks[] = $weekNumber;
+            }
+        }
+
+        $weeklyComplete = $requiredWeeks !== []
+            && $missingWeeks === []
+            && $unverifiedWeeks === [];
+
+        $availableWeekNumbers = [];
+        foreach ($logbookWeeks as $week) {
+            $weekNumber = (int) ($week['minggu_ke'] ?? 0);
+            if (
+                !isset($requiredWeekSet[$weekNumber])
+                || isset($weeklyReports[$weekNumber])
+                || (int) ($week['hari_terisi'] ?? 0) < 1
+            ) {
+                continue;
+            }
+
+            $availableWeekNumbers[] = $weekNumber;
+        }
+        $availableWeekNumbers = array_values(array_unique($availableWeekNumbers));
+        sort($availableWeekNumbers);
+
+        $finalAvailable = $finalReport === null && $weeklyComplete;
+        $availableTypes = [];
+        if ($availableWeekNumbers !== []) {
+            $availableTypes[] = self::WEEKLY;
+        }
+        if ($finalAvailable) {
+            $availableTypes[] = self::FINAL;
+        }
+
+        return [
+            'required_week_numbers' => $requiredWeeks,
+            'weekly_reports_by_week' => $weeklyReports,
+            'weekly_created_count' => count($weeklyReports),
+            'weekly_verified_count' => $verifiedCount,
+            'weekly_missing_numbers' => $missingWeeks,
+            'weekly_unverified_numbers' => $unverifiedWeeks,
+            'weekly_complete' => $weeklyComplete,
+            'available_week_numbers' => $availableWeekNumbers,
+            'final_report' => $finalReport,
+            'final_available' => $finalAvailable,
+            'available_types' => $availableTypes,
+            'actionable_reports' => $actionableReports,
+        ];
     }
 
     /**
@@ -249,6 +367,8 @@ class LaporanMagang
             throw new InvalidArgumentException('Judul laporan maksimal 200 karakter.');
         }
 
+        $this->assertCanCreateDraft($placementId, $jenisLaporan, $mingguKe);
+
         $stmt = $pdo->prepare(
             "INSERT INTO laporan_magang (
                 penempatan_id,
@@ -268,15 +388,114 @@ class LaporanMagang
             RETURNING id"
         );
 
-        $stmt->execute([
-            'penempatan_id' => $placementId,
-            'template_id' => $templateId,
-            'jenis_laporan' => $jenisLaporan,
-            'minggu_ke' => $mingguKe,
-            'judul' => $judul,
-        ]);
+        try {
+            $stmt->execute([
+                'penempatan_id' => $placementId,
+                'template_id' => $templateId,
+                'jenis_laporan' => $jenisLaporan,
+                'minggu_ke' => $mingguKe,
+                'judul' => $judul,
+            ]);
+        } catch (PDOException $e) {
+            $sqlState = (string) ($e->errorInfo[0] ?? $e->getCode());
+            $errorMessage = (string) ($e->errorInfo[2] ?? '');
+            if ($sqlState === '23505' && str_contains($errorMessage, 'uq_laporan_mingguan')) {
+                throw new RuntimeException(
+                    'Laporan untuk minggu ini sudah dibuat. Gunakan halaman detail laporan untuk mengunggah revisi.',
+                    0,
+                    $e
+                );
+            }
+            if ($sqlState === '23505' && str_contains($errorMessage, 'uq_laporan_akhir')) {
+                throw new RuntimeException('Laporan akhir untuk penempatan ini sudah dibuat.', 0, $e);
+            }
+
+            throw $e;
+        }
 
         return (int) $stmt->fetchColumn();
+    }
+
+    private function assertCanCreateDraft(int $placementId, string $jenisLaporan, ?int $mingguKe): void
+    {
+        global $pdo;
+
+        $placementStmt = $pdo->prepare(
+            'SELECT id, tanggal_mulai, tanggal_selesai
+             FROM penempatan_magang
+             WHERE id = :placement_id
+             LIMIT 1'
+        );
+        $placementStmt->execute(['placement_id' => $placementId]);
+        $placement = $placementStmt->fetch(PDO::FETCH_ASSOC);
+        if (!$placement) {
+            throw new RuntimeException('Penempatan magang tidak ditemukan.');
+        }
+
+        $reports = $this->getByPlacement($placementId);
+        $options = $this->getCreationOptions($placement, $reports, []);
+
+        if ($jenisLaporan === self::WEEKLY) {
+            if (!in_array($mingguKe, $options['required_week_numbers'], true)) {
+                throw new RuntimeException('Minggu laporan tidak termasuk jadwal penempatan ini.');
+            }
+
+            if (isset($options['weekly_reports_by_week'][$mingguKe])) {
+                throw new RuntimeException(
+                    'Laporan Minggu ke-' . $mingguKe
+                    . ' sudah dibuat. Gunakan halaman detail laporan untuk mengunggah revisi.'
+                );
+            }
+
+            $logbookStmt = $pdo->prepare(
+                'SELECT 1
+                 FROM logbook_mingguan lm
+                 WHERE lm.penempatan_id = :placement_id
+                   AND lm.minggu_ke = :minggu_ke
+                   AND EXISTS (
+                       SELECT 1
+                       FROM logbook_harian lh
+                       WHERE lh.logbook_id = lm.id
+                         AND lh.tanggal BETWEEN lm.tanggal_mulai AND lm.tanggal_selesai
+                   )
+                 LIMIT 1'
+            );
+            $logbookStmt->execute([
+                'placement_id' => $placementId,
+                'minggu_ke' => $mingguKe,
+            ]);
+            if ($logbookStmt->fetchColumn() === false) {
+                throw new RuntimeException(
+                    'Logbook Minggu ke-' . $mingguKe . ' belum tersedia atau belum memiliki kegiatan.'
+                );
+            }
+
+            return;
+        }
+
+        if ($options['final_report'] !== null) {
+            throw new RuntimeException('Laporan akhir untuk penempatan ini sudah dibuat.');
+        }
+
+        if (!$options['weekly_complete']) {
+            $incomplete = [];
+            if ($options['weekly_missing_numbers'] !== []) {
+                $incomplete[] = 'laporan Minggu ke-'
+                    . implode(', Minggu ke-', $options['weekly_missing_numbers'])
+                    . ' belum dibuat';
+            }
+            if ($options['weekly_unverified_numbers'] !== []) {
+                $incomplete[] = 'laporan Minggu ke-'
+                    . implode(', Minggu ke-', $options['weekly_unverified_numbers'])
+                    . ' belum terverifikasi';
+            }
+
+            throw new RuntimeException(
+                'Laporan akhir belum dapat dibuat karena '
+                . ($incomplete !== [] ? implode(' dan ', $incomplete) : 'seluruh laporan mingguan belum selesai')
+                . '.'
+            );
+        }
     }
 
     /**

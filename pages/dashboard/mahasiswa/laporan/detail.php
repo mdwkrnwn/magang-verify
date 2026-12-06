@@ -102,7 +102,7 @@ $reviewStageLabels = [
 
             <div class="mt-5 rounded-xl border border-blue-200 bg-blue-50 p-4 text-sm text-blue-900">
                 <?php if ($canUpload): ?>
-                    <strong><?= $laporan['status'] === LaporanMagang::NEEDS_REVISION ? 'Tindakan berikutnya: unggah revisi.' : 'Tindakan berikutnya: unggah PDF dan ajukan laporan.' ?></strong>
+                    <strong><?= in_array($laporan['status'], [LaporanMagang::NEEDS_REVISION, LaporanMagang::REJECTED], true) ? 'Tindakan berikutnya: unggah revisi.' : 'Tindakan berikutnya: unggah PDF dan ajukan laporan.' ?></strong>
                     <p class="mt-1 text-xs leading-5 text-blue-800">File PDF maksimal 10 MB. Riwayat versi sebelumnya tetap tersedia di bawah.</p>
                 <?php else: ?>
                     <strong>Pengunggahan tidak tersedia pada status ini.</strong>
@@ -112,8 +112,8 @@ $reviewStageLabels = [
 
             <?php if ($canUpload): ?>
                 <?php
-                $uploadHeading = $laporan['status'] === LaporanMagang::NEEDS_REVISION ? 'Unggah Revisi' : 'Unggah Laporan';
-                $hasRevisionContext = $laporan['status'] === LaporanMagang::NEEDS_REVISION;
+                $hasRevisionContext = in_array($laporan['status'], [LaporanMagang::NEEDS_REVISION, LaporanMagang::REJECTED], true);
+                $uploadHeading = $hasRevisionContext ? 'Unggah Revisi' : 'Unggah Laporan';
                 include __DIR__ . '/../../../../components/dashboard/mahasiswa/laporan/UploadPanel.php';
                 ?>
             <?php endif; ?>

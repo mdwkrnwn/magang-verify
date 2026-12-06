@@ -82,6 +82,28 @@ class LaporanController
         exit;
     }
 
+    private function applyActiveTemplateOptions(array $options, array $templates): array
+    {
+        $activeTypes = [];
+        foreach ($templates as $template) {
+            $type = (string) ($template['jenis_laporan'] ?? '');
+            if (in_array($type, [LaporanMagang::WEEKLY, LaporanMagang::FINAL], true)) {
+                $activeTypes[] = $type;
+            }
+        }
+
+        $eligibleTypes = $options['available_types'] ?? [];
+        $options['template_unavailable_types'] = array_values(array_diff($eligibleTypes, $activeTypes));
+        $options['available_types'] = array_values(array_intersect($eligibleTypes, $activeTypes));
+        $options['final_available'] = in_array(
+            LaporanMagang::FINAL,
+            $options['available_types'],
+            true
+        );
+
+        return $options;
+    }
+
 
     /*
     |--------------------------------------------------------------------------
@@ -130,11 +152,10 @@ class LaporanController
     {
         $userId = $this->userId();
 
-        $placementId =
-            isset($_GET['penempatan']) &&
-            ctype_digit((string) $_GET['penempatan'])
-                ? (int) $_GET['penempatan']
-                : null;
+        $requestedPlacement = $_GET['penempatan'] ?? null;
+        $placementId = is_string($requestedPlacement) && ctype_digit($requestedPlacement)
+            ? (int) $requestedPlacement
+            : null;
 
         $placements = $this->laporanModel->getPlacements($userId);
 
@@ -146,6 +167,17 @@ class LaporanController
         $reports = $placement
             ? $this->laporanModel->getByPlacement(
                 (int) $placement['id']
+            )
+            : [];
+        $templates = $placement ? $this->templateModel->getAllActive() : [];
+
+        $logbookWeeks = $placement
+            ? $this->logbookModel->getWeeks((int) $placement['id'])
+            : [];
+        $creationOptions = $placement
+            ? $this->applyActiveTemplateOptions(
+                $this->laporanModel->getCreationOptions($placement, $reports, $logbookWeeks),
+                $templates
             )
             : [];
 
@@ -175,11 +207,10 @@ class LaporanController
         |--------------------------------------------------------------------------
         */
 
-        $placementId =
-            isset($_GET['penempatan']) &&
-            ctype_digit((string) $_GET['penempatan'])
-                ? (int) $_GET['penempatan']
-                : null;
+        $requestedPlacement = $_GET['penempatan'] ?? null;
+        $placementId = is_string($requestedPlacement) && ctype_digit($requestedPlacement)
+            ? (int) $requestedPlacement
+            : null;
 
         $placement = $this->laporanModel->getPlacement(
             $userId,
@@ -202,12 +233,6 @@ class LaporanController
             (int) $placement['id']
         );
 
-        $nextWeekly = $this->nextWeeklyNumber($reports);
-
-        $finalOpen = $this->laporanModel->isFinalReportOpen(
-            $placement
-        );
-
         $templates = $this->templateModel->getAllActive();
 
 
@@ -224,6 +249,17 @@ class LaporanController
         $logbookWeeks = $this->logbookModel->getWeeks(
             (int) $placement['id']
         );
+        $creationOptions = $this->applyActiveTemplateOptions(
+            $this->laporanModel->getCreationOptions(
+                $placement,
+                $reports,
+                $logbookWeeks
+            ),
+            $templates
+        );
+        $availableWeekNumbers = $creationOptions['available_week_numbers'];
+        $availableTypes = $creationOptions['available_types'];
+        $finalAvailable = $creationOptions['final_available'];
 
 
         /*
@@ -235,36 +271,30 @@ class LaporanController
         |
         | 1. POST minggu_ke
         | 2. GET minggu
-        | 3. minggu laporan berikutnya
+        | 3. minggu Logbook pertama yang belum dilaporkan
         |
         */
 
+        $requestMethod = $_SERVER['REQUEST_METHOD'] ?? 'GET';
+        $submittedWeek = is_string($_POST['minggu_ke'] ?? null)
+            ? $_POST['minggu_ke']
+            : '';
+        $requestedWeek = null;
         if (
-            isset($_POST['minggu_ke']) &&
-            ctype_digit((string) $_POST['minggu_ke'])
+            $requestMethod === 'POST'
+            && ctype_digit($submittedWeek)
         ) {
-            $selectedWeek = (int) $_POST['minggu_ke'];
-
+            $requestedWeek = (int) $submittedWeek;
         } elseif (
-            isset($_GET['minggu']) &&
-            ctype_digit((string) $_GET['minggu'])
+            is_string($_GET['minggu'] ?? null)
+            && ctype_digit($_GET['minggu'])
         ) {
-            $selectedWeek = (int) $_GET['minggu'];
-
-        } else {
-            $selectedWeek = $nextWeekly;
+            $requestedWeek = (int) $_GET['minggu'];
         }
 
-
-        /*
-        |--------------------------------------------------------------------------
-        | Validasi minggu minimal
-        |--------------------------------------------------------------------------
-        */
-
-        if ($selectedWeek < 1) {
-            $selectedWeek = 1;
-        }
+        $selectedWeek = in_array($requestedWeek, $availableWeekNumbers, true)
+            ? $requestedWeek
+            : ($availableWeekNumbers[0] ?? 0);
 
 
         /*
@@ -300,21 +330,23 @@ class LaporanController
         */
 
         $error = null;
+        $submittedType = is_string($_POST['jenis_laporan'] ?? null)
+            ? $_POST['jenis_laporan']
+            : '';
+        $submittedTitle = is_string($_POST['judul'] ?? null)
+            ? $_POST['judul']
+            : '';
 
         $form = [
-            'jenis_laporan' => (string) (
-                $_POST['jenis_laporan']
-                ?? LaporanMagang::WEEKLY
-            ),
+            'jenis_laporan' => $requestMethod === 'POST'
+                ? $submittedType
+                : (string) ($availableTypes[0] ?? ''),
 
-            'minggu_ke' => (string) $selectedWeek,
+            'minggu_ke' => $requestMethod === 'POST'
+                ? $submittedWeek
+                : (string) $selectedWeek,
 
-            'judul' => trim(
-                (string) (
-                    $_POST['judul']
-                    ?? ''
-                )
-            ),
+            'judul' => trim($submittedTitle),
         ];
 
 
@@ -325,8 +357,7 @@ class LaporanController
         */
 
         if (
-            ($_SERVER['REQUEST_METHOD'] ?? 'GET')
-            === 'POST'
+            $requestMethod === 'POST'
         ) {
 
             $this->validatePost();
@@ -345,16 +376,36 @@ class LaporanController
                 if (
                     !in_array(
                         $jenis,
-                        [
-                            LaporanMagang::WEEKLY,
-                            LaporanMagang::FINAL,
-                        ],
+                        $availableTypes,
                         true
                     )
                 ) {
-                    throw new InvalidArgumentException(
-                        'Jenis laporan tidak valid.'
-                    );
+                    if (in_array($jenis, $creationOptions['template_unavailable_types'] ?? [], true)) {
+                        throw new RuntimeException(
+                            'Template laporan untuk jenis ini belum tersedia.'
+                        );
+                    }
+
+                    if ($jenis === LaporanMagang::WEEKLY) {
+                        $requestedWeek = (int) $form['minggu_ke'];
+                        if (isset($creationOptions['weekly_reports_by_week'][$requestedWeek])) {
+                            throw new RuntimeException(
+                                'Laporan Minggu ke-' . $requestedWeek
+                                . ' sudah dibuat. Gunakan halaman detail laporan untuk mengunggah revisi.'
+                            );
+                        }
+                        throw new RuntimeException(
+                            'Tidak ada minggu Logbook yang tersedia untuk dibuatkan laporan baru.'
+                        );
+                    }
+
+                    if ($jenis === LaporanMagang::FINAL) {
+                        throw new RuntimeException(
+                            'Laporan akhir hanya dapat dibuat setelah seluruh laporan mingguan terverifikasi.'
+                        );
+                    }
+
+                    throw new InvalidArgumentException('Jenis laporan tidak valid.');
                 }
 
 
@@ -368,22 +419,6 @@ class LaporanController
                     $jenis === LaporanMagang::WEEKLY
                         ? (int) $form['minggu_ke']
                         : null;
-
-
-                /*
-                |--------------------------------------------------------------------------
-                | Laporan Akhir
-                |--------------------------------------------------------------------------
-                */
-
-                if (
-                    $jenis === LaporanMagang::FINAL
-                    && !$finalOpen
-                ) {
-                    throw new RuntimeException(
-                        'Laporan akhir baru dapat dibuat pada akhir periode magang.'
-                    );
-                }
 
 
                 /*
@@ -423,6 +458,13 @@ class LaporanController
                     if ($mingguKe < 1) {
                         throw new InvalidArgumentException(
                             'Minggu laporan tidak valid.'
+                        );
+                    }
+
+                    if (!in_array($mingguKe, $availableWeekNumbers, true)) {
+                        throw new RuntimeException(
+                            'Laporan Minggu ke-' . $mingguKe
+                            . ' tidak tersedia atau sudah pernah dibuat untuk penempatan ini.'
                         );
                     }
 
@@ -580,14 +622,7 @@ class LaporanController
                 );
 
 
-        $canUpload = in_array(
-            (string) $laporan['status'],
-            [
-                LaporanMagang::DRAFT,
-                LaporanMagang::NEEDS_REVISION,
-            ],
-            true
-        );
+        $canUpload = $this->laporanModel->canUploadReport((string) $laporan['status']);
 
         $error = null;
         $uploadFormValues = [
@@ -1033,40 +1068,6 @@ class LaporanController
                     : 'akhir'
             )
         );
-    }
-
-
-    /*
-    |--------------------------------------------------------------------------
-    | NEXT WEEKLY NUMBER
-    |--------------------------------------------------------------------------
-    */
-
-    private function nextWeeklyNumber(
-        array $reports
-    ): int {
-
-        $max = 0;
-
-        foreach ($reports as $report) {
-
-            if (
-                ($report['jenis_laporan'] ?? '')
-                !== LaporanMagang::WEEKLY
-            ) {
-                continue;
-            }
-
-            $max = max(
-                $max,
-                (int) (
-                    $report['minggu_ke']
-                    ?? 0
-                )
-            );
-        }
-
-        return $max + 1;
     }
 
 
