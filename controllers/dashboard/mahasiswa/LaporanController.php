@@ -928,79 +928,81 @@ class LaporanController
         );
     }
 
-    /*
-     * Folder hasil generate.
-     */
-    $generatedDirectory = dirname(
-        __DIR__,
-        3
-    ) . '/storage/laporan/generated';
+   /*
+|--------------------------------------------------------------------------
+| TEMPORARY FILE UNTUK HASIL GENERATE
+|--------------------------------------------------------------------------
+*/
 
-    if (!is_dir($generatedDirectory)) {
-        if (
-            !mkdir(
-                $generatedDirectory,
-                0775,
-                true
-            )
-            &&
-            !is_dir($generatedDirectory)
-        ) {
-            throw new RuntimeException(
-                'Folder laporan hasil generate tidak dapat dibuat.'
-            );
-        }
-    }
-
-    /*
-     * Nama file hasil.
-     */
-    $filename =
-        'Laporan-Mingguan-Minggu-' .
-        $mingguKe .
-        '-' .
-        date('YmdHis') .
-        '.docx';
-
-    $outputPath =
-        $generatedDirectory .
-        '/' .
-        $filename;
-
-    /*
-     * Generate DOCX.
-     */
-    
-LaporanMingguanDocxGenerator::generate(
-    $templatePath,
-    $outputPath,
-    $activities,
-    [
-        'nama_mahasiswa' => (string) ($laporan['nama_mahasiswa'] ?? ''),
-        'nim' => (string) ($laporan['nim'] ?? ''),
-        'program_studi' => (string) ($laporan['program_studi'] ?? ''),
-        'tempat_magang' => (string) ($laporan['nama_perusahaan'] ?? ''),
-        'unit_bagian' => (string) ($laporan['posisi_magang'] ?? ''),
-        'dosen_pembimbing' => (string) ($laporan['dosen_pembimbing'] ?? ''),
-        'periode_magang' =>
-            ($laporan['tanggal_mulai'] ?? '') .
-            ' s/d ' .
-            ($laporan['tanggal_selesai'] ?? ''),
-        'minggu_ke' => $mingguKe,
-        'periode_minggu' =>
-            ($selectedLogbook['tanggal_mulai'] ?? '') .
-            ' s/d ' .
-            ($selectedLogbook['tanggal_selesai'] ?? ''),
-    ]
+$tempFile = tempnam(
+    sys_get_temp_dir(),
+    'verify_laporan_'
 );
 
-    /*
-     * Download file hasil generate.
-     */
-    $this->downloadPrivateFile(
-        'storage/laporan/generated/' . $filename,
-        'laporan-mingguan-minggu-' . $mingguKe
+if ($tempFile === false) {
+    throw new RuntimeException(
+        'File sementara laporan tidak dapat dibuat.'
     );
+}
+
+// Tambahkan ekstensi DOCX agar dikenali generator.
+$outputPath = $tempFile . '.docx';
+
+if (!unlink($tempFile)) {
+    throw new RuntimeException(
+        'File sementara tidak dapat dipersiapkan.'
+    );
+}
+
+/*
+|--------------------------------------------------------------------------
+| GENERATE DOCX
+|--------------------------------------------------------------------------
+*/
+
+try {
+    LaporanMingguanDocxGenerator::generate(
+        $templatePath,
+        $outputPath,
+        $activities,
+        [
+            'nama_mahasiswa' => (string) ($laporan['nama_mahasiswa'] ?? ''),
+            'nim' => (string) ($laporan['nim'] ?? ''),
+            'program_studi' => (string) ($laporan['program_studi'] ?? ''),
+            'tempat_magang' => (string) ($laporan['nama_perusahaan'] ?? ''),
+            'unit_bagian' => (string) ($laporan['posisi_magang'] ?? ''),
+            'dosen_pembimbing' => (string) ($laporan['dosen_pembimbing'] ?? ''),
+            'periode_magang' =>
+                ($laporan['tanggal_mulai'] ?? '') .
+                ' s/d ' .
+                ($laporan['tanggal_selesai'] ?? ''),
+            'minggu_ke' => $mingguKe,
+            'periode_minggu' =>
+                ($selectedLogbook['tanggal_mulai'] ?? '') .
+                ' s/d ' .
+                ($selectedLogbook['tanggal_selesai'] ?? ''),
+        ]
+    );
+
+    /*
+    |--------------------------------------------------------------------------
+    | DOWNLOAD DAN HAPUS FILE TEMPORARY
+    |--------------------------------------------------------------------------
+    */
+
+    $this->downloadPrivateFile(
+        $outputPath,
+        'laporan-mingguan-minggu-' . $mingguKe,
+        true
+    );
+
+} catch (Throwable $e) {
+    if (is_file($outputPath)) {
+        unlink($outputPath);
+    }
+
+    throw $e;
+}
 }
 
 
@@ -1311,16 +1313,39 @@ LaporanMingguanDocxGenerator::generate(
 
     private function downloadPrivateFile(
         string $relativePath,
-        string $downloadName
+        string $downloadName,
+        bool $deleteAfterDownload = false
     ): never {
 
-        $file = resolvePrivateStorageFile(
-            dirname(__DIR__, 3),
-            $relativePath,
-            ['storage/laporan', 'storage/templates/laporan']
-        );
-        if ($file === null) {
-            $this->notFound();
+        if ($deleteAfterDownload) {
+            $file = realpath($relativePath);
+            $tempDirectory = realpath(sys_get_temp_dir());
+        
+            if (
+                $file === false
+                || $tempDirectory === false
+                || !is_file($file)
+                || !str_starts_with(
+                    $file,
+                    $tempDirectory . DIRECTORY_SEPARATOR
+                )
+                || !str_starts_with(
+                    basename($file),
+                    'verify_laporan_'
+                )
+            ) {
+                $this->notFound();
+            }
+        } else {
+            $file = resolvePrivateStorageFile(
+                dirname(__DIR__, 3),
+                $relativePath,
+                ['storage/laporan', 'storage/templates/laporan']
+            );
+        
+            if ($file === null) {
+                $this->notFound();
+            }
         }
 
 
@@ -1396,7 +1421,11 @@ LaporanMingguanDocxGenerator::generate(
 
         readfile($file);
 
-        exit;
+if ($deleteAfterDownload && is_file($file)) {
+    unlink($file);
+}
+
+exit;
     }
 
 
