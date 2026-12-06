@@ -10,11 +10,10 @@ $active = 'lowongan';
 |--------------------------------------------------------------------------
 */
 
-$totalLowongan = count($lowonganList);
-
-$totalDibuka = 0;
-$totalDraft = 0;
-$totalSelesai = 0;
+$totalLowongan = $statistics['total'];
+$totalDibuka = $statistics['dibuka'];
+$totalDraft = $statistics['draft'];
+$totalSelesai = $statistics['selesai'];
 
 foreach ($lowonganList as $item) {
     if ($item['status'] === 'dibuka') {
@@ -285,40 +284,111 @@ $successMessage = $successMessages[$success] ?? null;
             <section class="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm">
 
                 <!-- TABLE HEADER -->
+<div class="border-b border-slate-100 px-5 py-5 sm:px-6">
 
-                <div class="flex flex-col gap-4 border-b border-slate-100 px-5 py-5 sm:px-6 lg:flex-row lg:items-center lg:justify-between">
+<div class="mb-4">
+    <h2 class="font-semibold text-slate-900">
+        Daftar Lowongan Magang
+    </h2>
 
-                    <div>
-                        <h2 class="font-semibold text-slate-900">
-                            Daftar Lowongan Magang
-                        </h2>
+    <p class="mt-1 text-sm text-slate-500">
+        <?= number_format($pagination['total']) ?> lowongan ditemukan
+    </p>
+</div>
 
-                        <p class="mt-1 text-sm text-slate-500">
-                            <?= number_format($totalLowongan) ?> lowongan tercatat
-                        </p>
-                    </div>
+<form
+    method="GET"
+    action="<?= e(url('/dashboard/koordinator-magang/lowongan')) ?>"
+    class="grid grid-cols-1 gap-3 md:grid-cols-2 xl:grid-cols-4">
 
+    <!-- PENCARIAN -->
+    <div>
+        <label for="searchLowongan" class="mb-1.5 block text-xs font-semibold text-slate-600">
+            Cari Lowongan
+        </label>
 
-                    <div class="relative w-full lg:max-w-xs">
+        <input
+            id="searchLowongan"
+            type="search"
+            name="q"
+            value="<?= e($filters['q']) ?>"
+            placeholder="Posisi, perusahaan, atau bidang..."
+            class="w-full rounded-xl border border-slate-200 bg-slate-50 px-4 py-2.5 text-sm outline-none transition focus:border-blue-500 focus:bg-white focus:ring-4 focus:ring-blue-500/10">
+    </div>
 
-                        <svg class="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400"
-                            fill="none" stroke="currentColor" viewBox="0 0 24 24">
+    <!-- FILTER STATUS -->
+    <div>
+        <label for="filterStatus" class="mb-1.5 block text-xs font-semibold text-slate-600">
+            Status Lowongan
+        </label>
 
-                            <circle cx="11" cy="11" r="7" stroke-width="1.8" />
-                            <path stroke-linecap="round" stroke-width="1.8" d="m16 16 4 4" />
+        <select
+            id="filterStatus"
+            name="status"
+            class="w-full rounded-xl border border-slate-200 bg-slate-50 px-4 py-2.5 text-sm outline-none transition focus:border-blue-500 focus:bg-white focus:ring-4 focus:ring-blue-500/10">
 
-                        </svg>
+            <option value="">Semua Status</option>
 
-                        <input
-                            id="searchLowongan"
-                            type="search"
-                            placeholder="Cari posisi atau perusahaan..."
-                            class="w-full rounded-xl border border-slate-200 bg-slate-50 py-2.5 pl-10 pr-3 text-sm outline-none transition focus:border-blue-500 focus:bg-white focus:ring-4 focus:ring-blue-500/10">
-                    </div>
-                </div>
+            <?php foreach ($statusConfig as $value => $config): ?>
+                <option
+                    value="<?= e($value) ?>"
+                    <?= $filters['status'] === $value ? 'selected' : '' ?>>
+                    <?= e($config['label']) ?>
+                </option>
+            <?php endforeach; ?>
 
+        </select>
+    </div>
 
-                <?php if (!empty($lowonganList)): ?>
+    <!-- FILTER TAHUN AKADEMIK -->
+    <div>
+        <label for="filterTahun" class="mb-1.5 block text-xs font-semibold text-slate-600">
+            Tahun Akademik
+        </label>
+
+        <select
+            id="filterTahun"
+            name="tahun_akademik"
+            class="w-full rounded-xl border border-slate-200 bg-slate-50 px-4 py-2.5 text-sm outline-none transition focus:border-blue-500 focus:bg-white focus:ring-4 focus:ring-blue-500/10">
+
+            <option value="">Semua Tahun Akademik</option>
+
+            <?php foreach ($tahunAkademikOptions as $tahun): ?>
+                <option
+                    value="<?= e((string) $tahun) ?>"
+                    <?= $filters['tahun_akademik'] === (string) $tahun ? 'selected' : '' ?>>
+                    <?= e((string) $tahun) ?>
+                </option>
+            <?php endforeach; ?>
+
+        </select>
+    </div>
+
+    <!-- TOMBOL -->
+    <div class="flex items-end gap-2">
+
+        <button
+            type="submit"
+            class="inline-flex min-h-[42px] flex-1 items-center justify-center rounded-xl bg-blue-600 px-4 py-2.5 text-sm font-semibold text-white transition hover:bg-blue-700">
+
+            Terapkan
+        </button>
+
+        <a
+            href="<?= e(url('/dashboard/koordinator-magang/lowongan')) ?>"
+            class="inline-flex min-h-[42px] items-center justify-center rounded-xl border border-slate-200 bg-white px-4 py-2.5 text-sm font-semibold text-slate-600 transition hover:bg-slate-50">
+
+            Reset
+        </a>
+
+    </div>
+
+    <input type="hidden" name="per_page" value="<?= (int) $pagination['per_page'] ?>">
+
+</form>
+</div>
+
+                    <?php if ($pagination['total'] > 0): ?>
                     <div class="overflow-x-auto">
                         <table class="w-full min-w-[1100px] text-left text-sm">
                             <thead class="bg-slate-50 text-xs uppercase tracking-wide text-slate-500">
@@ -370,13 +440,6 @@ $successMessage = $successMessages[$success] ?? null;
                                         ? min(100, ($jumlahDiterima / $jumlahKuota) * 100)
                                         : 0;
 
-                                    $searchText = mb_strtolower(
-                                        (string) $item['judul'] . ' ' .
-                                            (string) $item['nama_perusahaan'] . ' ' .
-                                            (string) ($item['bidang'] ?? ''),
-                                        'UTF-8'
-                                    );
-
                                     $tanggalMulai = date(
                                         'd M Y',
                                         strtotime($item['tanggal_mulai'])
@@ -389,11 +452,7 @@ $successMessage = $successMessages[$success] ?? null;
 
                                     ?>
 
-                                    <tr
-                                        data-lowongan
-                                        data-search="<?= e($searchText) ?>"
-                                        class="transition hover:bg-slate-50/70">
-
+                                        <tr class="transition hover:bg-slate-50/70">
                                         <!-- POSISI -->
 
                                         <td class="px-6 py-4">
@@ -548,38 +607,175 @@ $successMessage = $successMessages[$success] ?? null;
                         </p>
                     </div>
 
+                    <!-- PAGINATION FOOTER -->
+<div class="flex flex-col gap-4 border-t border-slate-100 px-5 py-4 sm:flex-row sm:items-center sm:justify-between sm:px-6">
 
-                <?php else: ?>
-                    <!-- EMPTY STATE -->
-                    <div class="px-5 py-16 text-center">
+<!-- INFORMASI DATA -->
+<div class="text-sm text-slate-500">
+    Menampilkan
+    <span class="font-semibold text-slate-800">
+        <?= number_format($pagination['from']) ?>
+    </span>
+    -
+    <span class="font-semibold text-slate-800">
+        <?= number_format($pagination['to']) ?>
+    </span>
+    dari
+    <span class="font-semibold text-slate-800">
+        <?= number_format($pagination['total']) ?>
+    </span>
+    lowongan
+</div>
 
-                        <div class="mx-auto flex h-16 w-16 items-center justify-center rounded-2xl bg-blue-50 text-blue-500">
+<div class="flex flex-wrap items-center gap-3">
 
-                            <svg class="h-8 w-8" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.7" d="M8 7h8m-8 4h8m-8 4h5M5 3h14a2 2 0 012 2v14a2 2 0 01-2 2H5a2 2 0 01-2-2V5a2 2 0 012-2Z" />
-                            </svg>
-                        </div>
+    <!-- JUMLAH DATA PER HALAMAN -->
+    <form
+        method="GET"
+        action="<?= e(url('/dashboard/koordinator-magang/lowongan')) ?>"
+        class="flex items-center gap-2">
 
-                        <h3 class="mt-5 font-semibold text-slate-800">
-                            Belum Ada Lowongan Magang
-                        </h3>
+        <input type="hidden" name="q" value="<?= e($filters['q']) ?>">
+        <input type="hidden" name="status" value="<?= e($filters['status']) ?>">
+        <input type="hidden" name="tahun_akademik" value="<?= e($filters['tahun_akademik']) ?>">
 
-                        <p class="mx-auto mt-2 max-w-md text-sm leading-6 text-slate-500">
-                            Belum ada lowongan yang dibuat. Mulai tambahkan posisi magang dari perusahaan atau instansi mitra.
-                        </p>
+        <label for="perPage" class="text-xs text-slate-500">
+            Tampilkan
+        </label>
 
-                        <a
-                            href="<?= e(url('/dashboard/koordinator-magang/lowongan/tambah')) ?>"
-                            class="mt-5 inline-flex items-center gap-2 rounded-xl bg-blue-600 px-5 py-3 text-sm font-semibold text-white transition hover:bg-blue-700">
+        <select
+            id="perPage"
+            name="per_page"
+            onchange="this.form.submit()"
+            class="rounded-lg border border-slate-200 bg-white px-2 py-2 text-sm outline-none focus:border-blue-500">
 
-                            <svg class="h-4 w-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 5v14m-7-7h14" />
-                            </svg>
+            <?php foreach ([10, 25, 50] as $size): ?>
+                <option
+                    value="<?= $size ?>"
+                    <?= $pagination['per_page'] === $size ? 'selected' : '' ?>>
+                    <?= $size ?>
+                </option>
+            <?php endforeach; ?>
 
-                            Tambah Lowongan Pertama
-                        </a>
-                    </div>
-                <?php endif; ?>
+        </select>
+    </form>
+
+    <?php
+    $paginationQuery = [
+        'q' => $filters['q'],
+        'status' => $filters['status'],
+        'tahun_akademik' => $filters['tahun_akademik'],
+        'per_page' => $pagination['per_page'],
+    ];
+
+    $startPage = max(1, $pagination['page'] - 2);
+    $endPage = min(
+        $pagination['total_pages'],
+        $pagination['page'] + 2
+    );
+
+    $paginationUrl = static function (int $targetPage) use ($paginationQuery): string {
+        return url(
+            '/dashboard/koordinator-magang/lowongan?'
+            . http_build_query(
+                $paginationQuery + ['page' => $targetPage]
+            )
+        );
+    };
+    ?>
+
+    <!-- NAVIGASI -->
+    <div class="flex items-center gap-1">
+
+        <?php if ($pagination['page'] > 1): ?>
+            <a
+                href="<?= e($paginationUrl($pagination['page'] - 1)) ?>"
+                class="rounded-lg border border-slate-200 px-3 py-2 text-sm text-slate-600 transition hover:bg-slate-50">
+                Sebelumnya
+            </a>
+        <?php else: ?>
+            <span class="cursor-not-allowed rounded-lg border border-slate-100 px-3 py-2 text-sm text-slate-300">
+                Sebelumnya
+            </span>
+        <?php endif; ?>
+
+        <?php for ($number = $startPage; $number <= $endPage; $number++): ?>
+            <a
+                href="<?= e($paginationUrl($number)) ?>"
+                class="rounded-lg border px-3 py-2 text-sm font-medium transition
+                <?= $number === $pagination['page']
+                    ? 'border-blue-600 bg-blue-600 text-white'
+                    : 'border-slate-200 text-slate-600 hover:bg-slate-50' ?>">
+                <?= $number ?>
+            </a>
+        <?php endfor; ?>
+
+        <?php if ($pagination['page'] < $pagination['total_pages']): ?>
+            <a
+                href="<?= e($paginationUrl($pagination['page'] + 1)) ?>"
+                class="rounded-lg border border-slate-200 px-3 py-2 text-sm text-slate-600 transition hover:bg-slate-50">
+                Berikutnya
+            </a>
+        <?php else: ?>
+            <span class="cursor-not-allowed rounded-lg border border-slate-100 px-3 py-2 text-sm text-slate-300">
+                Berikutnya
+            </span>
+        <?php endif; ?>
+
+    </div>
+
+</div>
+</div>
+
+<?php else: ?>
+
+<div class="px-5 py-16 text-center">
+
+    <div class="mx-auto flex h-16 w-16 items-center justify-center rounded-2xl bg-slate-100 text-slate-400">
+        <svg class="h-8 w-8" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.7"
+                d="M8 7h8m-8 4h8m-8 4h5M5 3h14a2 2 0 012 2v14a2 2 0 01-2 2H5a2 2 0 01-2-2V5a2 2 0 012-2Z" />
+        </svg>
+    </div>
+
+    <?php if ($filters['q'] !== '' || $filters['status'] !== '' || $filters['tahun_akademik'] !== ''): ?>
+
+        <h3 class="mt-5 font-semibold text-slate-800">
+            Lowongan Tidak Ditemukan
+        </h3>
+
+        <p class="mx-auto mt-2 max-w-md text-sm leading-6 text-slate-500">
+            Tidak ada lowongan yang sesuai dengan pencarian atau filter yang dipilih.
+        </p>
+
+        <a
+            href="<?= e(url('/dashboard/koordinator-magang/lowongan')) ?>"
+            class="mt-5 inline-flex items-center rounded-xl border border-slate-200 px-5 py-3 text-sm font-semibold text-slate-600 transition hover:bg-slate-50">
+            Reset Filter
+        </a>
+
+    <?php else: ?>
+
+        <h3 class="mt-5 font-semibold text-slate-800">
+            Belum Ada Lowongan Magang
+        </h3>
+
+        <p class="mx-auto mt-2 max-w-md text-sm leading-6 text-slate-500">
+            Belum ada lowongan yang dibuat. Mulai tambahkan posisi magang dari perusahaan atau instansi mitra.
+        </p>
+
+        <a
+            href="<?= e(url('/dashboard/koordinator-magang/lowongan/tambah')) ?>"
+            class="mt-5 inline-flex items-center gap-2 rounded-xl bg-blue-600 px-5 py-3 text-sm font-semibold text-white transition hover:bg-blue-700">
+            Tambah Lowongan Pertama
+        </a>
+
+    <?php endif; ?>
+
+</div>
+
+<?php endif; ?>
+
             </section>
         </div>
     </main>
@@ -670,30 +866,6 @@ $successMessage = $successMessages[$success] ?? null;
     <!-- ================================================= -->
 
     <script>
-        // SEARCH LOWONGAN
-        (() => {
-            const input = document.getElementById('searchLowongan');
-            const rows = Array.from(
-                document.querySelectorAll('[data-lowongan]')
-            );
-            const empty = document.getElementById('emptySearch');
-            if (!input) return;
-            input.addEventListener('input', () => {
-                const keyword = input.value
-                    .trim()
-                    .toLocaleLowerCase('id');
-                let visible = 0;
-                rows.forEach((row) => {
-                    const show = (row.dataset.search || '')
-                        .includes(keyword);
-                    row.classList.toggle('hidden', !show);
-                    if (show) visible++;
-                });
-                empty?.classList.toggle('hidden', visible > 0);
-            });
-
-        })();
-
 
         // STATUS MODAL
 

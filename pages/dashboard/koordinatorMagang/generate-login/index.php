@@ -289,33 +289,58 @@ $base = url('/');
                                 </p>
                             </div>
 
-                            <!-- SEARCH -->
-                            <div class="relative w-full md:w-72">
+                            <!-- SEARCH & FILTER -->
+<form method="GET"
+      action="<?= e(url('/dashboard/koordinator-magang/generate-login')) ?>"
+      class="flex flex-col sm:flex-row gap-2 w-full md:w-auto">
 
-                                <svg xmlns="http://www.w3.org/2000/svg"
-                                    class="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-400"
-                                    fill="none"
-                                    viewBox="0 0 24 24"
-                                    stroke="currentColor">
-                                    <path stroke-linecap="round"
-                                        stroke-linejoin="round"
-                                        stroke-width="2"
-                                        d="M21 21l-4.35-4.35M11 19a8 8 0 1 0 0-16 8 8 0 0 0 0 16z" />
-                                </svg>
+    <input
+        type="text"
+        name="q"
+        value="<?= e($filters['q']) ?>"
+        placeholder="Cari nama, kode, email..."
+        class="w-full sm:w-64 px-4 py-2.5 text-sm border border-slate-200 rounded-xl focus:ring-2 focus:ring-blue-500 outline-none">
 
-                                <input
-                                    type="text"
-                                    id="search-mitra"
-                                    placeholder="Cari nama mitra..."
-                                    class="w-full pl-10 pr-4 py-2.5 text-sm border border-slate-200 rounded-xl focus:ring-2 focus:ring-blue-500 focus:border-blue-500 outline-none">
+    <select
+        name="status"
+        class="px-3 py-2.5 text-sm border border-slate-200 rounded-xl focus:ring-2 focus:ring-blue-500 outline-none">
 
-                            </div>
+        <option value="">Semua Status</option>
+        <option value="belum_dibuat" <?= $filters['status'] === 'belum_dibuat' ? 'selected' : '' ?>>
+            Belum dibuat
+        </option>
+        <option value="aktif" <?= $filters['status'] === 'aktif' ? 'selected' : '' ?>>
+            Link aktif
+        </option>
+        <option value="sudah_digunakan" <?= $filters['status'] === 'sudah_digunakan' ? 'selected' : '' ?>>
+            Sudah digunakan
+        </option>
+        <option value="kedaluwarsa" <?= $filters['status'] === 'kedaluwarsa' ? 'selected' : '' ?>>
+            Kedaluwarsa
+        </option>
+        <option value="dicabut" <?= $filters['status'] === 'dicabut' ? 'selected' : '' ?>>
+            Dicabut
+        </option>
+    </select>
+
+    <input type="hidden" name="per_page" value="<?= (int) $pagination['per_page'] ?>">
+
+    <button type="submit"
+            class="px-4 py-2.5 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-sm font-semibold">
+        Cari
+    </button>
+
+    <a href="<?= e(url('/dashboard/koordinator-magang/generate-login')) ?>"
+       class="px-4 py-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-600 text-sm font-semibold text-center">
+        Reset
+    </a>
+</form>
 
                         </div>
 
                     </div>
 
-                    <?php if (empty($mitraList)): ?>
+                    <?php if ($pagination['total'] === 0): ?>
 
                         <!-- EMPTY STATE -->
                         <div class="py-16 text-center px-6">
@@ -424,9 +449,9 @@ $base = url('/');
 
                                                 <div class="flex items-center gap-3">
 
-                                                    <div class="w-10 h-10 rounded-xl bg-blue-100 text-blue-700 flex items-center justify-center font-bold text-sm shrink-0">
+                                                    <!-- <div class="w-10 h-10 rounded-xl bg-blue-100 text-blue-700 flex items-center justify-center font-bold text-sm shrink-0">
                                                         <?= e(strtoupper(substr($mitra['nama_perusahaan'], 0, 1))) ?>
-                                                    </div>
+                                                    </div> -->
 
                                                     <div>
                                                         <p class="font-semibold text-slate-800 text-sm">
@@ -526,7 +551,6 @@ $base = url('/');
                                                         action="<?= e(url('/dashboard/koordinator-magang/generate-login')) ?>">
 
                                                         <input type="hidden"
-                                                            <input type="hidden"
                                                             name="_csrf_token"
                                                             value="<?= e($_SESSION['csrf_token'] ?? '') ?>">
                                                         <input type="hidden"
@@ -560,7 +584,7 @@ $base = url('/');
                                                     </form>
 
                                                     <!-- CABUT -->
-                                                    <?php if ($status === 'aktif'): ?>
+                                                    <?php if (in_array($status, ['aktif', 'sudah_digunakan'], true)): ?>
 
                                                         <form method="POST"
                                                             action="<?= e(url('/dashboard/koordinator-magang/generate-login')) ?>"
@@ -600,6 +624,146 @@ $base = url('/');
                             </table>
 
                         </div>
+
+                        <?php if ($pagination['total'] > 0): ?>
+
+<?php
+$currentPage = $pagination['page'];
+$totalPages = $pagination['total_pages'];
+
+$queryParams = [
+    'q' => $filters['q'],
+    'status' => $filters['status'],
+    'per_page' => $pagination['per_page'],
+];
+
+$pageUrl = static function (int $page) use ($queryParams): string {
+    return url('/dashboard/koordinator-magang/generate-login?' . http_build_query([
+        ...$queryParams,
+        'page' => $page,
+    ]));
+};
+
+$startPage = max(1, $currentPage - 2);
+$endPage = min($totalPages, $currentPage + 2);
+?>
+
+<div class="flex flex-col gap-4 border-t border-slate-100 px-5 py-4 sm:flex-row sm:items-center sm:justify-between">
+
+    <!-- INFORMASI DATA -->
+    <p class="text-sm text-slate-500">
+        Menampilkan
+        <strong class="text-slate-800">
+            <?= number_format($pagination['from']) ?>–<?= number_format($pagination['to']) ?>
+        </strong>
+        dari
+        <strong class="text-slate-800">
+            <?= number_format($pagination['total']) ?>
+        </strong>
+        mitra
+    </p>
+
+    <div class="flex flex-wrap items-center gap-3">
+
+        <!-- DATA PER HALAMAN -->
+        <form method="GET"
+              action="<?= e(url('/dashboard/koordinator-magang/generate-login')) ?>"
+              class="flex items-center gap-2">
+
+            <input type="hidden" name="q" value="<?= e($filters['q']) ?>">
+            <input type="hidden" name="status" value="<?= e($filters['status']) ?>">
+            <input type="hidden" name="page" value="1">
+
+            <label for="per_page" class="text-sm text-slate-500">
+                Baris:
+            </label>
+
+            <select
+                id="per_page"
+                name="per_page"
+                onchange="this.form.submit()"
+                class="rounded-lg border border-slate-200 px-2 py-2 text-sm">
+
+                <?php foreach ([10, 25, 50] as $limit): ?>
+                    <option value="<?= $limit ?>"
+                        <?= $pagination['per_page'] === $limit ? 'selected' : '' ?>>
+                        <?= $limit ?>
+                    </option>
+                <?php endforeach; ?>
+
+            </select>
+        </form>
+
+        <!-- NAVIGASI -->
+        <nav class="flex items-center gap-1" aria-label="Pagination">
+
+            <?php if ($currentPage > 1): ?>
+                <a href="<?= e($pageUrl($currentPage - 1)) ?>"
+                   class="rounded-lg border border-slate-200 px-3 py-2 text-sm hover:bg-slate-50">
+                    Sebelumnya
+                </a>
+            <?php else: ?>
+                <span class="cursor-not-allowed rounded-lg border border-slate-100 px-3 py-2 text-sm text-slate-300">
+                    Sebelumnya
+                </span>
+            <?php endif; ?>
+
+            <?php if ($startPage > 1): ?>
+                <a href="<?= e($pageUrl(1)) ?>"
+                   class="rounded-lg border border-slate-200 px-3 py-2 text-sm">
+                    1
+                </a>
+
+                <?php if ($startPage > 2): ?>
+                    <span class="px-1 text-slate-400">...</span>
+                <?php endif; ?>
+            <?php endif; ?>
+
+            <?php for ($number = $startPage; $number <= $endPage; $number++): ?>
+
+                <?php if ($number === $currentPage): ?>
+                    <span aria-current="page"
+                          class="rounded-lg border border-blue-600 bg-blue-600 px-3 py-2 text-sm font-semibold text-white">
+                        <?= $number ?>
+                    </span>
+                <?php else: ?>
+                    <a href="<?= e($pageUrl($number)) ?>"
+                       class="rounded-lg border border-slate-200 px-3 py-2 text-sm hover:bg-slate-50">
+                        <?= $number ?>
+                    </a>
+                <?php endif; ?>
+
+            <?php endfor; ?>
+
+            <?php if ($endPage < $totalPages): ?>
+
+                <?php if ($endPage < $totalPages - 1): ?>
+                    <span class="px-1 text-slate-400">...</span>
+                <?php endif; ?>
+
+                <a href="<?= e($pageUrl($totalPages)) ?>"
+                   class="rounded-lg border border-slate-200 px-3 py-2 text-sm">
+                    <?= $totalPages ?>
+                </a>
+
+            <?php endif; ?>
+
+            <?php if ($currentPage < $totalPages): ?>
+                <a href="<?= e($pageUrl($currentPage + 1)) ?>"
+                   class="rounded-lg border border-slate-200 px-3 py-2 text-sm hover:bg-slate-50">
+                    Berikutnya
+                </a>
+            <?php else: ?>
+                <span class="cursor-not-allowed rounded-lg border border-slate-100 px-3 py-2 text-sm text-slate-300">
+                    Berikutnya
+                </span>
+            <?php endif; ?>
+
+        </nav>
+    </div>
+</div>
+
+<?php endif; ?>
 
                         <!-- SEARCH EMPTY -->
                         <div id="search-empty"
@@ -668,31 +832,6 @@ $base = url('/');
                         }, 2000);
                     }
                 });
-        }
-
-        // SEARCH MITRA
-        const searchInput = document.getElementById('search-mitra');
-        const mitraRows = document.querySelectorAll('.mitra-row');
-        const searchEmpty = document.getElementById('search-empty');
-
-        if (searchInput) {
-            searchInput.addEventListener('input', function() {
-                const keyword = this.value.toLowerCase().trim();
-                let visibleCount = 0;
-
-                mitraRows.forEach(row => {
-                    const text = row.dataset.search || '';
-                    const visible = text.includes(keyword);
-
-                    row.classList.toggle('hidden', !visible);
-
-                    if (visible) visibleCount++;
-                });
-
-                if (searchEmpty) {
-                    searchEmpty.classList.toggle('hidden', visibleCount !== 0);
-                }
-            });
         }
 
         async function copyAccessLink(button, link) {

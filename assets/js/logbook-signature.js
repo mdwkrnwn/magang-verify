@@ -33,9 +33,10 @@
     const point = (event) => {
         const rect = canvas.getBoundingClientRect();
         const source = event.touches?.[0] ?? event;
+    
         return {
-            x: (source.clientX - rect.left) * (canvas.width / rect.width),
-            y: (source.clientY - rect.top) * (canvas.height / rect.height),
+            x: source.clientX - rect.left,
+            y: source.clientY - rect.top,
         };
     };
 

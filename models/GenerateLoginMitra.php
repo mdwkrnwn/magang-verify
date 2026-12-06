@@ -132,6 +132,165 @@ class GenerateLoginMitra
         return $stmt->fetchAll(PDO::FETCH_ASSOC);
     }
 
+    public function getPaginated(
+        array $filters = [],
+        int $page = 1,
+        int $perPage = 10
+    ): array {
+        $where = ['m.is_active = TRUE'];
+        $params = [];
+    
+        // Pencarian
+        $keyword = trim((string) ($filters['q'] ?? ''));
+    
+        if ($keyword !== '') {
+            $where[] = "(
+                m.nama_perusahaan ILIKE :keyword_nama
+                OR m.kode_perusahaan ILIKE :keyword_kode
+                OR m.kategori ILIKE :keyword_kategori
+                OR m.email ILIKE :keyword_email
+            )";
+    
+            $search = '%' . $keyword . '%';
+    
+            $params[':keyword_nama'] = $search;
+            $params[':keyword_kode'] = $search;
+            $params[':keyword_kategori'] = $search;
+            $params[':keyword_email'] = $search;
+        }
+    
+        // Filter status akses
+        $status = (string) ($filters['status'] ?? '');
+    
+        $statusConditions = [
+            'belum_dibuat' => 't.id IS NULL',
+            'dicabut' => 't.revoked_at IS NOT NULL',
+            'kedaluwarsa' => '(
+                t.id IS NOT NULL
+                AND t.revoked_at IS NULL
+                AND t.expires_at IS NOT NULL
+                AND t.expires_at <= CURRENT_TIMESTAMP
+            )',
+            'sudah_digunakan' => '(
+                t.id IS NOT NULL
+                AND t.revoked_at IS NULL
+                AND (t.expires_at IS NULL OR t.expires_at > CURRENT_TIMESTAMP)
+                AND t.used_at IS NOT NULL
+            )',
+            'aktif' => '(
+                t.id IS NOT NULL
+                AND t.revoked_at IS NULL
+                AND (t.expires_at IS NULL OR t.expires_at > CURRENT_TIMESTAMP)
+                AND t.used_at IS NULL
+            )',
+        ];
+    
+        if ($status !== '' && isset($statusConditions[$status])) {
+            $where[] = $statusConditions[$status];
+        }
+    
+        $whereSql = implode(' AND ', $where);
+    
+        $baseSql = "
+            FROM mitra m
+            LEFT JOIN LATERAL (
+                SELECT *
+                FROM mitra_access_tokens
+                WHERE mitra_id = m.id
+                ORDER BY created_at DESC, id DESC
+                LIMIT 1
+            ) t ON TRUE
+            WHERE {$whereSql}
+        ";
+    
+        // Hitung total data sesuai filter
+        $countStmt = $this->pdo->prepare("
+            SELECT COUNT(*)
+            {$baseSql}
+        ");
+    
+        $countStmt->execute($params);
+        $total = (int) $countStmt->fetchColumn();
+    
+        // Pagination
+        $perPage = in_array($perPage, [10, 25, 50], true)
+            ? $perPage
+            : 10;
+    
+        $totalPages = max(1, (int) ceil($total / $perPage));
+        $page = max(1, min($page, $totalPages));
+        $offset = ($page - 1) * $perPage;
+    
+        // Ambil data per halaman
+        $sql = "
+            SELECT
+                m.id,
+                m.nama_perusahaan,
+                m.kode_perusahaan,
+                m.kategori,
+                m.email,
+                m.is_active,
+                t.id AS access_id,
+                t.expires_at,
+                t.used_at,
+                t.revoked_at,
+                t.created_at AS access_created_at,
+    
+                CASE
+                    WHEN t.id IS NULL THEN 'belum_dibuat'
+                    WHEN t.revoked_at IS NOT NULL THEN 'dicabut'
+                    WHEN t.expires_at IS NOT NULL
+                         AND t.expires_at <= CURRENT_TIMESTAMP
+                        THEN 'kedaluwarsa'
+                    WHEN t.used_at IS NOT NULL THEN 'sudah_digunakan'
+                    ELSE 'aktif'
+                END AS access_status
+    
+            {$baseSql}
+            ORDER BY m.nama_perusahaan ASC, m.id ASC
+            LIMIT :limit OFFSET :offset
+        ";
+    
+        $stmt = $this->pdo->prepare($sql);
+    
+        foreach ($params as $key => $value) {
+            $stmt->bindValue($key, $value, PDO::PARAM_STR);
+        }
+    
+        $stmt->bindValue(':limit', $perPage, PDO::PARAM_INT);
+        $stmt->bindValue(':offset', $offset, PDO::PARAM_INT);
+    
+        $stmt->execute();
+    
+        $items = $stmt->fetchAll(PDO::FETCH_ASSOC);
+    
+        return [
+            'items' => $items,
+            'total' => $total,
+            'page' => $page,
+            'per_page' => $perPage,
+            'total_pages' => $totalPages,
+            'from' => $total > 0 ? $offset + 1 : 0,
+            'to' => min($offset + $perPage, $total),
+        ];
+    }
+
+    public function findMitraById(int $mitraId): ?array
+{
+    $stmt = $this->pdo->prepare("
+        SELECT id, nama_perusahaan
+        FROM mitra
+        WHERE id = :id
+        LIMIT 1
+    ");
+
+    $stmt->execute([':id' => $mitraId]);
+
+    $row = $stmt->fetch(PDO::FETCH_ASSOC);
+
+    return $row ?: null;
+}
+
     /**
      * Membuat link permanen.
      * Link sebelumnya otomatis dicabut.

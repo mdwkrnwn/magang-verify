@@ -67,12 +67,62 @@ final class KoordinatorMitraController
     }
 
     public function index($params = []): void
-    {
-        $this->authorize();
-        $mitraList = (new KoordinatorMitra())->getAllActive();
-        $success = (string) ($_GET['success'] ?? '');
-        require __DIR__ . '/../../../pages/dashboard/koordinatorMagang/mitra/index.php';
+{
+    $this->authorize();
+
+    $model = new KoordinatorMitra();
+
+    $filters = [
+        'q' => trim((string) ($_GET['q'] ?? '')),
+        'kategori' => trim((string) ($_GET['kategori'] ?? '')),
+        'status' => trim((string) ($_GET['status'] ?? '')),
+    ];
+
+    $filters['q'] = mb_substr($filters['q'], 0, 100);
+
+    if (!in_array($filters['kategori'], self::CATEGORIES, true)) {
+        $filters['kategori'] = '';
     }
+
+    if (!in_array($filters['status'], ['', 'aktif', 'nonaktif'], true)) {
+        $filters['status'] = '';
+    }
+
+    $page = filter_var(
+        $_GET['page'] ?? 1,
+        FILTER_VALIDATE_INT
+    );
+
+    $perPage = filter_var(
+        $_GET['per_page'] ?? 10,
+        FILTER_VALIDATE_INT
+    );
+
+    $page = ($page !== false && $page > 0)
+        ? $page
+        : 1;
+
+    $perPage = in_array($perPage, [10, 25, 50], true)
+        ? $perPage
+        : 10;
+
+    $pagination = $model->getPaginated(
+        $filters,
+        $page,
+        $perPage
+    );
+
+    $mitraList = $pagination['items'];
+
+    $statistics = $model->getStatistics();
+
+    $categories = self::CATEGORIES;
+
+    $success = (string) ($_GET['success'] ?? '');
+
+    require __DIR__
+        . '/../../../pages/dashboard/koordinatorMagang/mitra/index.php';
+}
 
     public function create($params = []): void
     {
@@ -140,6 +190,48 @@ final class KoordinatorMitraController
         }
         require __DIR__ . '/../../../pages/dashboard/koordinatorMagang/mitra/edit.php';
     }
+
+    public function activate($params = []): void
+{
+    $this->authorize();
+
+    if (($_SERVER['REQUEST_METHOD'] ?? 'GET') !== 'POST') {
+        http_response_code(405);
+        exit('Metode tidak diizinkan.');
+    }
+
+    if (!verifyCsrfToken()) {
+        http_response_code(403);
+        exit('Permintaan tidak valid. Silakan muat ulang halaman.');
+    }
+
+    $id = filter_var(
+        $_POST['mitra_id'] ?? null,
+        FILTER_VALIDATE_INT
+    );
+
+    if (!$id || $id < 1) {
+        header('Location: ' . url('/dashboard/koordinator-magang/mitra?success=0'));
+        exit;
+    }
+
+    try {
+        $changed = (new KoordinatorMitra())->activate((int) $id);
+
+        header(
+            'Location: ' . url(
+                '/dashboard/koordinator-magang/mitra?success='
+                . ($changed ? 'activated' : '0')
+            )
+        );
+        exit;
+    } catch (PDOException $e) {
+        error_log('Gagal mengaktifkan mitra: ' . $e->getMessage());
+
+        header('Location: ' . url('/dashboard/koordinator-magang/mitra?success=0'));
+        exit;
+    }
+}
 
     public function deactivate($params = []): void
     {

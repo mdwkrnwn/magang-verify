@@ -28,8 +28,10 @@
                     autocomplete="name"
                     required
                     maxlength="150"
-                    class="w-full px-3 py-2.5 border border-gray-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-blue-500"
+                    readonly
+                    class="w-full px-3 py-2.5 text-gray-500 bg-gray-100 border border-gray-200 rounded-xl"
                 >
+                <p class="mt-1 text-xs text-gray-500">Nama tidak dapat diubah melalui form profil.</p>
             </div>
 
             <div>
@@ -53,6 +55,7 @@
                     readonly
                     class="w-full px-3 py-2.5 text-gray-500 bg-gray-100 border border-gray-200 rounded-xl"
                 >
+                <p class="mt-1 text-xs text-gray-500">Prodi tidak dapat diubah melalui form profil.</p>
             </div>
 
             <div>
@@ -64,6 +67,7 @@
                     readonly
                     class="w-full px-3 py-2.5 text-gray-500 bg-gray-100 border border-gray-200 rounded-xl"
                 >
+                <p class="mt-1 text-xs text-gray-500">Angkatan tidak dapat diubah melalui form profil.</p>
             </div>
 
             <div>

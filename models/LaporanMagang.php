@@ -150,45 +150,73 @@ class LaporanMagang
      * Mengambil detail laporan sekaligus memastikan kepemilikan melalui user mahasiswa.
      */
     public function getById(int $laporanId, int $userId): ?array
-    {
-        global $pdo;
+{
+    global $pdo;
 
-        $stmt = $pdo->prepare(
-            "SELECT
-                lm.*,
-                pm.tanggal_mulai,
-                pm.tanggal_selesai,
-                pm.status AS status_penempatan,
-                f.judul AS posisi_magang,
-                m.nama_perusahaan,
-                tl.nama_template,
-                tl.file_template,
-                tl.versi AS template_versi
-            FROM laporan_magang lm
-            INNER JOIN penempatan_magang pm
-                ON pm.id = lm.penempatan_id
-            INNER JOIN pendaftaran_magang p
-                ON p.id = pm.pendaftaran_id
-            INNER JOIN profil_mahasiswa prof
-                ON prof.id = p.mahasiswa_id
-            INNER JOIN formasi_magang f
-                ON f.id = p.formasi_id
-            INNER JOIN mitra m
-                ON m.id = f.mitra_id
-            LEFT JOIN template_laporan tl
-                ON tl.id = lm.template_id
-            WHERE lm.id = :laporan_id
-              AND prof.user_id = :user_id
-            LIMIT 1"
-        );
+    $stmt = $pdo->prepare(
+        "SELECT
+            lm.*,
+            pm.tanggal_mulai,
+            pm.tanggal_selesai,
+            pm.status AS status_penempatan,
 
-        $stmt->execute([
-            'laporan_id' => $laporanId,
-            'user_id' => $userId,
-        ]);
+            prof.id AS mahasiswa_id,
+            prof.nim,
+            prof.program_studi,
+            u.name AS nama_mahasiswa,
 
-        return $stmt->fetch(PDO::FETCH_ASSOC) ?: null;
-    }
+            f.judul AS posisi_magang,
+            f.judul AS unit_bagian,
+            m.nama_perusahaan,
+
+            ud.name AS dosen_pembimbing,
+
+            tl.nama_template,
+            tl.file_template,
+            tl.versi AS template_versi
+
+        FROM laporan_magang lm
+
+        INNER JOIN penempatan_magang pm
+            ON pm.id = lm.penempatan_id
+
+        INNER JOIN pendaftaran_magang p
+            ON p.id = pm.pendaftaran_id
+
+        INNER JOIN profil_mahasiswa prof
+            ON prof.id = p.mahasiswa_id
+
+        INNER JOIN users u
+            ON u.id = prof.user_id
+
+        INNER JOIN formasi_magang f
+            ON f.id = p.formasi_id
+
+        INNER JOIN mitra m
+            ON m.id = f.mitra_id
+
+        LEFT JOIN profil_dosen pd
+            ON pd.id = pm.dosen_pembimbing_id
+
+        LEFT JOIN users ud
+            ON ud.id = pd.user_id
+
+        LEFT JOIN template_laporan tl
+            ON tl.id = lm.template_id
+
+        WHERE lm.id = :laporan_id
+          AND prof.user_id = :user_id
+
+        LIMIT 1"
+    );
+
+    $stmt->execute([
+        'laporan_id' => $laporanId,
+        'user_id' => $userId,
+    ]);
+
+    return $stmt->fetch(PDO::FETCH_ASSOC) ?: null;
+}
 
     /**
      * Mengambil template aktif berdasarkan jenis laporan.
@@ -308,7 +336,7 @@ class LaporanMagang
             if (
                 !isset($requiredWeekSet[$weekNumber])
                 || isset($weeklyReports[$weekNumber])
-                || (int) ($week['hari_terisi'] ?? 0) < 1
+                || (int) ($week['hari_terisi'] ?? 0) < 5
             ) {
                 continue;
             }
@@ -452,12 +480,12 @@ class LaporanMagang
                  FROM logbook_mingguan lm
                  WHERE lm.penempatan_id = :placement_id
                    AND lm.minggu_ke = :minggu_ke
-                   AND EXISTS (
-                       SELECT 1
-                       FROM logbook_harian lh
-                       WHERE lh.logbook_id = lm.id
-                         AND lh.tanggal BETWEEN lm.tanggal_mulai AND lm.tanggal_selesai
-                   )
+                   AND (
+                    SELECT COUNT(*)
+                    FROM logbook_harian lh
+                    WHERE lh.logbook_id = lm.id
+                    AND lh.tanggal BETWEEN lm.tanggal_mulai AND lm.tanggal_selesai
+                    ) >= 5
                  LIMIT 1'
             );
             $logbookStmt->execute([

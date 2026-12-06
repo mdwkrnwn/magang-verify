@@ -63,7 +63,7 @@ $statusClass = static function (string $status): string {
 
     <section class="mt-4 overflow-hidden bg-white border border-gray-100 shadow-sm rounded-2xl">
         <div class="flex flex-col gap-3 px-5 py-4 border-b border-gray-100 sm:flex-row sm:items-center sm:justify-between">
-            <div><h2 class="text-base font-semibold text-gray-900">Minggu Logbook</h2><p class="mt-1 text-xs text-gray-400">Setiap minggu berisi satu aktivitas untuk setiap tanggal dalam periodenya.</p></div>
+            <div><h2 class="text-base font-semibold text-gray-900">Minggu Logbook</h2><p class="mt-1 text-xs text-gray-400">Setiap minggu wajib memiliki minimal 5 hari kegiatan untuk memenuhi kelengkapan logbook.</p></div>
             <?php if ($weeks): ?><a href="<?= e(url('/dashboard/mahasiswa/logbook/download-semua/' . (int)$placement['id'])) ?>" class="text-xs font-semibold text-blue-600 hover:text-blue-700">Download semua minggu</a><?php endif; ?>
         </div>
         <?php if ($weeks): ?>

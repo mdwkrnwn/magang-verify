@@ -184,20 +184,73 @@ final class KoordinatorLowonganController
      * Daftar lowongan.
      */
     public function index($params = []): void
-    {
-        $this->authorize();
+{
+    $this->authorize();
 
-        $model = new KoordinatorLowongan();
+    $model = new KoordinatorLowongan();
 
-        $lowonganList = $model->getAll();
+    // Pencarian dan filter.
+    $filters = [
+        'q' => trim((string) ($_GET['q'] ?? '')),
+        'status' => trim((string) ($_GET['status'] ?? '')),
+        'tahun_akademik' => trim(
+            (string) ($_GET['tahun_akademik'] ?? '')
+        ),
+    ];
 
-        $success = (string) (
-            $_GET['success'] ?? ''
-        );
+    // Batasi panjang kata kunci.
+    $filters['q'] = mb_substr(
+        $filters['q'],
+        0,
+        100
+    );
 
-        require __DIR__
-            . '/../../../pages/dashboard/koordinatorMagang/lowongan/index.php';
+    // Validasi status berdasarkan status yang tersedia.
+    if (!in_array($filters['status'], self::STATUSES, true)) {
+        $filters['status'] = '';
     }
+
+    // Pagination.
+    $page = filter_var(
+        $_GET['page'] ?? 1,
+        FILTER_VALIDATE_INT
+    );
+
+    $perPage = filter_var(
+        $_GET['per_page'] ?? 10,
+        FILTER_VALIDATE_INT
+    );
+
+    $page = ($page !== false && $page > 0)
+        ? $page
+        : 1;
+
+    $perPage = in_array($perPage, [10, 25, 50], true)
+        ? $perPage
+        : 10;
+
+    // Ambil data tabel sesuai filter dan halaman.
+    $pagination = $model->getPaginated(
+        $filters,
+        $page,
+        $perPage
+    );
+
+    $lowonganList = $pagination['items'];
+
+    // Statistik seluruh data, bukan hanya halaman aktif.
+    $statistics = $model->getStatistics();
+
+    // Pilihan tahun akademik.
+    $tahunAkademikOptions = $model->getAcademicYearOptions();
+
+    $success = (string) (
+        $_GET['success'] ?? ''
+    );
+
+    require __DIR__
+        . '/../../../pages/dashboard/koordinatorMagang/lowongan/index.php';
+}
 
     /**
      * Form tambah lowongan.

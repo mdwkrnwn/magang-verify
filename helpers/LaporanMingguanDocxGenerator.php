@@ -187,39 +187,81 @@ class LaporanMingguanDocxGenerator
         );
     }
 
-    private static function replaceLabelValue(
-        string $xml,
-        string $label,
-        string $value
-    ): string {
-        $labelXml = self::escapeXml($label);
-
-        $pattern = '/'
-            . preg_quote($labelXml, '/')
-            . '(<\/w:t>.*?)'
-            . '(<w:r\/>|<w:r>.*?<\/w:r>)'
-            . '/s';
-
-        $replacementXml =
-            $labelXml .
-            '$1' .
-            '<w:r>'
-            . '<w:rPr>'
-            . '<w:rFonts w:ascii="Times New Roman" w:hAnsi="Times New Roman"/>'
-            . '<w:sz w:val="22"/>'
-            . '</w:rPr>'
-            . '<w:t xml:space="preserve">'
-            . self::escapeXml(' ' . $value)
-            . '</w:t>'
-            . '</w:r>';
-
-        return preg_replace(
-            $pattern,
-            $replacementXml,
-            $xml,
-            1
-        ) ?? $xml;
+    
+private static function replaceLabelValue(
+    string $xml,
+    string $label,
+    string $value
+): string {
+    if (trim($value) === '') {
+        return $xml;
     }
+
+    $normalize = static function (string $text): string {
+        $text = html_entity_decode(
+            strip_tags($text),
+            ENT_QUOTES | ENT_XML1,
+            'UTF-8'
+        );
+
+        return trim(preg_replace('/\s+/u', ' ', $text) ?? $text);
+    };
+
+    $targetLabel = $normalize($label);
+
+    return preg_replace_callback(
+        '/<w:p(?:\s[^>]*)?>.*?<\/w:p>/s',
+        static function (array $matches) use (
+            $normalize,
+            $targetLabel,
+            $value
+        ): string {
+            $paragraph = $matches[0];
+
+            preg_match_all(
+                '/<w:t(?:\s[^>]*)?>(.*?)<\/w:t>/s',
+                $paragraph,
+                $textMatches
+            );
+
+            $paragraphText = implode(
+                '',
+                array_map(
+                    static fn(string $text): string =>
+                        html_entity_decode(
+                            $text,
+                            ENT_QUOTES | ENT_XML1,
+                            'UTF-8'
+                        ),
+                    $textMatches[1] ?? []
+                )
+            );
+
+            if ($normalize($paragraphText) !== $targetLabel) {
+                return $paragraph;
+            }
+
+            $valueRun =
+                '<w:r>'
+                . '<w:rPr>'
+                . '<w:rFonts w:ascii="Times New Roman" w:hAnsi="Times New Roman"/>'
+                . '<w:sz w:val="22"/>'
+                . '</w:rPr>'
+                . '<w:t xml:space="preserve">'
+                . self::escapeXml(' ' . $value)
+                . '</w:t>'
+                . '</w:r>';
+
+            return preg_replace(
+                '/<\/w:p>$/',
+                $valueRun . '</w:p>',
+                $paragraph,
+                1
+            ) ?? $paragraph;
+        },
+        $xml
+    ) ?? $xml;
+}
 
     private static function fillActivityTable(
     string $xml,

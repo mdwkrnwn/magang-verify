@@ -76,10 +76,22 @@ $locked = in_array($week['status'] ?? '', ['menunggu_dosen', 'disetujui'], true)
             <?php endif; ?>
 
             <?php if (!empty($completeness['missing'])): ?>
-                <div class="p-4 mb-5 text-sm border text-amber-800 bg-amber-50 border-amber-200 rounded-xl">
-                    <strong>Belum lengkap.</strong> Tanggal yang belum memiliki logbook: <?= e(implode(', ', array_map(fn($d) => date('d M Y', strtotime($d)), $completeness['missing']))) ?>.
-                </div>
-            <?php endif; ?>
+    <div class="p-4 mb-5 text-sm border rounded-xl <?= !empty($completeness['complete'])
+        ? 'text-blue-800 bg-blue-50 border-blue-200'
+        : 'text-amber-800 bg-amber-50 border-amber-200' ?>">
+        <?php if (!empty($completeness['complete'])): ?>
+            <strong>Informasi tanggal kosong.</strong>
+        <?php else: ?>
+            <strong>Belum lengkap.</strong>
+        <?php endif; ?>
+
+        Tanggal yang belum memiliki logbook:
+        <?= e(implode(', ', array_map(
+            fn($d) => date('d M Y', strtotime($d)),
+            $completeness['missing']
+        ))) ?>.
+    </div>
+<?php endif; ?>
 
             <?php if (!empty($completeness['pending_validation'])): ?>
                 <div class="p-4 mb-5 text-sm border text-amber-800 bg-amber-50 border-amber-200 rounded-xl" role="status">
@@ -298,9 +310,14 @@ $locked = in_array($week['status'] ?? '', ['menunggu_dosen', 'disetujui'], true)
                     ?>
                 </div>
             <?php elseif (($week['status'] ?? '') === 'draft'): ?>
-                <div class="p-4 mt-5 text-sm text-gray-600 border border-gray-200 bg-gray-50 rounded-xl">Tanda tangan mahasiswa akan tersedia setelah periode minggu berakhir dan seluruh tanggal sudah terisi serta tidak ada validasi ketidakhadiran yang masih menunggu.</div>
-            <?php endif; ?>
+                <div class="p-4 mt-5 text-sm text-gray-600 border border-gray-200 bg-gray-50 rounded-xl">
+                    Tanda tangan mahasiswa tersedia setelah periode minggu berakhir,
+                    minimal 5 hari kegiatan terisi, dan tidak ada validasi ketidakhadiran
+                    yang masih menunggu atau ditolak.
+                </div>
+<?php endif; ?>
         </div>
+        
     </main>
 </body>
 

@@ -1420,6 +1420,12 @@ function route(string $uri): ?array
         exit;
     }
 
+    if (preg_match('#^/dashboard/koordinator-magang/logbook/verifikasi/(\d+)$#', $path, $matches)) {
+        (new KoordinatorMagangLogbookController())->verifyWeek([
+            'id' => (int) $matches[1]
+        ]);
+        exit;
+    }
 
     if (preg_match(
         '#^/dashboard/dosen/bimbingan/detail/(\d+)$#',

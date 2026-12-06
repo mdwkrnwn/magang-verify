@@ -70,6 +70,175 @@ final class KoordinatorLowongan
     }
 
     /**
+ * Mengambil lowongan dengan pencarian, filter, dan pagination.
+ */
+public function getPaginated(
+    array $filters = [],
+    int $page = 1,
+    int $perPage = 10
+): array {
+    $allowedPerPage = [10, 25, 50];
+
+    if (!in_array($perPage, $allowedPerPage, true)) {
+        $perPage = 10;
+    }
+
+    $page = max(1, $page);
+
+    $where = [];
+    $params = [];
+
+    $keyword = trim((string) ($filters['q'] ?? ''));
+
+    if ($keyword !== '') {
+        $where[] = "(
+            f.judul ILIKE :keyword_judul
+            OR m.nama_perusahaan ILIKE :keyword_mitra
+            OR COALESCE(f.bidang, '') ILIKE :keyword_bidang
+        )";
+
+        $searchValue = '%' . $keyword . '%';
+
+        $params[':keyword_judul'] = $searchValue;
+        $params[':keyword_mitra'] = $searchValue;
+        $params[':keyword_bidang'] = $searchValue;
+    }
+
+    $status = (string) ($filters['status'] ?? '');
+
+    if (in_array($status, self::STATUSES, true)) {
+        $where[] = 'f.status = :status';
+        $params[':status'] = $status;
+    }
+
+    $tahunAkademik = trim(
+        (string) ($filters['tahun_akademik'] ?? '')
+    );
+
+    if ($tahunAkademik !== '') {
+        $where[] = 'f.tahun_akademik = :tahun_akademik';
+        $params[':tahun_akademik'] = $tahunAkademik;
+    }
+
+    $whereSql = $where
+        ? 'WHERE ' . implode(' AND ', $where)
+        : '';
+
+    $baseFrom = "
+        FROM formasi_magang f
+        INNER JOIN mitra m ON m.id = f.mitra_id
+        {$whereSql}
+    ";
+
+    // Hitung seluruh hasil setelah filter diterapkan.
+    $countStmt = $this->db->prepare("
+        SELECT COUNT(*)
+        {$baseFrom}
+    ");
+
+    $countStmt->execute($params);
+
+    $total = (int) $countStmt->fetchColumn();
+
+    $totalPages = max(1, (int) ceil($total / $perPage));
+
+    // Pastikan halaman tidak melebihi halaman terakhir.
+    $page = min($page, $totalPages);
+
+    $offset = ($page - 1) * $perPage;
+
+    $sql = "
+        SELECT
+            f.id,
+            f.mitra_id,
+            f.judul,
+            f.deskripsi,
+            f.bidang,
+            f.jumlah_kuota,
+            f.jumlah_diterima,
+            f.persyaratan,
+            f.lokasi_magang,
+            f.sistem_kerja,
+            f.tanggal_mulai,
+            f.tanggal_selesai,
+            f.tahun_akademik,
+            f.status,
+            f.dibuat_oleh,
+            f.created_at,
+            f.updated_at,
+            m.nama_perusahaan,
+            m.kode_perusahaan,
+            m.is_active AS mitra_is_active
+        {$baseFrom}
+        ORDER BY f.created_at DESC, f.id DESC
+        LIMIT :limit OFFSET :offset
+    ";
+
+    $stmt = $this->db->prepare($sql);
+
+    foreach ($params as $key => $value) {
+        $stmt->bindValue($key, $value, PDO::PARAM_STR);
+    }
+
+    $stmt->bindValue(':limit', $perPage, PDO::PARAM_INT);
+    $stmt->bindValue(':offset', $offset, PDO::PARAM_INT);
+
+    $stmt->execute();
+
+    $items = $stmt->fetchAll(PDO::FETCH_ASSOC);
+
+    return [
+        'items' => $items,
+        'total' => $total,
+        'page' => $page,
+        'per_page' => $perPage,
+        'total_pages' => $totalPages,
+        'from' => $total > 0 ? $offset + 1 : 0,
+        'to' => $total > 0 ? $offset + count($items) : 0,
+    ];
+}
+
+/**
+ * Statistik seluruh lowongan, tidak terpengaruh filter dan pagination.
+ */
+public function getStatistics(): array
+{
+    $stmt = $this->db->query("
+        SELECT
+            COUNT(*) AS total,
+            COUNT(*) FILTER (WHERE status = 'dibuka') AS dibuka,
+            COUNT(*) FILTER (WHERE status = 'draft') AS draft,
+            COUNT(*) FILTER (WHERE status = 'selesai') AS selesai
+        FROM formasi_magang
+    ");
+
+    $result = $stmt->fetch(PDO::FETCH_ASSOC);
+
+    return [
+        'total' => (int) ($result['total'] ?? 0),
+        'dibuka' => (int) ($result['dibuka'] ?? 0),
+        'draft' => (int) ($result['draft'] ?? 0),
+        'selesai' => (int) ($result['selesai'] ?? 0),
+    ];
+}
+
+/**
+ * Mengambil pilihan tahun akademik untuk dropdown filter.
+ */
+public function getAcademicYearOptions(): array
+{
+    $stmt = $this->db->query("
+        SELECT DISTINCT tahun_akademik
+        FROM formasi_magang
+        WHERE tahun_akademik IS NOT NULL
+          AND BTRIM(tahun_akademik::TEXT) <> ''
+        ORDER BY tahun_akademik DESC
+    ");
+
+    return $stmt->fetchAll(PDO::FETCH_COLUMN);
+}
+
+    /**
      * Dropdown hanya mengambil mitra aktif.
      */
     public function getActiveMitraOptions(): array

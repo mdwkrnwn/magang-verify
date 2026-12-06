@@ -2,7 +2,7 @@
     <div class="flex flex-wrap items-start justify-between gap-3 mb-6">
         <div>
             <h2 class="text-lg font-semibold text-gray-900">Mahasiswa Bimbingan</h2>
-            <p class="mt-1 text-sm text-gray-500">Ringkasan penempatan mahasiswa yang menjadi bimbingan Anda.</p>
+            <p class="mt-1 text-sm text-gray-500">Daftar mahasiswa yang mendapat penugasan pembimbing dari Anda.</p>
         </div>
         <a href="<?= e(url('/dashboard/dosen/bimbingan')) ?>"
             class="inline-flex items-center gap-2 text-sm font-medium text-blue-600 transition hover:text-blue-700">
@@ -26,11 +26,15 @@
     <div class="space-y-4">
         <?php foreach (array_slice($students ?? [], 0, 3) as $student): ?>
             <?php
-            $status = (string) ($student['status_penempatan'] ?? 'persiapan');
+            $status = (string) (
+                $student['status_penempatan'] ?? 'menunggu_penempatan'
+            );
+            
             $badge = match ($status) {
                 'berlangsung' => 'text-green-700 bg-green-50',
                 'selesai' => 'text-violet-700 bg-violet-50',
                 'dibatalkan' => 'text-red-700 bg-red-50',
+                'menunggu_penempatan' => 'text-amber-700 bg-amber-50',
                 default => 'text-blue-700 bg-blue-50',
             };
             ?>
@@ -49,7 +53,7 @@
         <?php if (empty($students)): ?>
             <div class="px-4 py-8 text-center border border-dashed border-gray-200 rounded-xl">
                 <p class="text-sm font-medium text-gray-700">Belum ada mahasiswa bimbingan.</p>
-                <p class="mt-1 text-xs text-gray-500">Penempatan yang ditugaskan kepada Anda akan muncul di sini.</p>
+                <p class="mt-1 text-xs text-gray-500">Mahasiswa dengan penugasan pembimbing aktif akan muncul di sini.</p>
             </div>
         <?php endif; ?>
     </div>

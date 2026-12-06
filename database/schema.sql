@@ -581,8 +581,11 @@ CREATE TABLE logbook_tanda_tangan (
 
     tahap VARCHAR(30) NOT NULL,
 
-    penanda_tangan_id BIGINT NOT NULL
+    penanda_tangan_id BIGINT
         REFERENCES users(id) ON DELETE RESTRICT,
+
+    penanda_tangan_mitra_id BIGINT
+        REFERENCES mitra(id) ON DELETE RESTRICT,
 
     keputusan VARCHAR(20) NOT NULL,
 
@@ -601,6 +604,21 @@ CREATE TABLE logbook_tanda_tangan (
                 'tendik'
             )
         ),
+
+    CONSTRAINT logbook_tanda_tangan_signer_check
+        CHECK (
+                (
+                    tahap = 'mitra'
+                    AND penanda_tangan_id IS NULL
+                    AND penanda_tangan_mitra_id IS NOT NULL
+                )
+        OR
+            (
+                tahap <> 'mitra'
+                AND penanda_tangan_id IS NOT NULL
+                AND penanda_tangan_mitra_id IS NULL
+            )
+        )
 
     CONSTRAINT logbook_keputusan_check
         CHECK (

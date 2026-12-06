@@ -85,6 +85,142 @@ $active = 'logbook';
                 <?php endif; ?>
             </section>
 
+
+            <!-- Weekly Verification Queue -->
+            <section class="mb-7 overflow-hidden rounded-xl border border-slate-200 bg-white shadow-sm">
+
+                <div class="flex flex-col gap-3 border-b border-slate-100 px-5 py-5 sm:flex-row sm:items-center sm:justify-between sm:px-6">
+                    <div class="flex items-start gap-3">
+                        <div class="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-emerald-50 text-emerald-600">
+                            <svg class="h-5 w-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8"
+                                    d="m5 12 4 4L19 6" />
+                            </svg>
+                        </div>
+
+                        <div>
+                            <h2 class="font-semibold text-slate-900">
+                                Antrean Verifikasi Mingguan
+                            </h2>
+                            <p class="mt-1 text-sm text-slate-500">
+                                Logbook yang telah ditandatangani mahasiswa, mitra, dan dosen pembimbing.
+                            </p>
+                        </div>
+                    </div>
+
+                    <?php if (!empty($verificationItems)): ?>
+                        <span class="inline-flex w-fit items-center rounded-full bg-emerald-50 px-3 py-1.5 text-xs font-medium text-emerald-700">
+                            <?= count($verificationItems) ?> logbook menunggu
+                        </span>
+                    <?php endif; ?>
+                </div>
+
+                <?php if (!empty($verificationItems)): ?>
+
+                    <div class="divide-y divide-slate-100">
+                        <?php foreach ($verificationItems as $item): ?>
+
+                            <a
+                                href="<?= e(url('/dashboard/koordinator-magang/logbook/detail/' . (int) $item['id'])) ?>"
+                                class="group block p-5 transition-colors hover:bg-slate-50/70 sm:px-6"
+                            >
+                                <div class="flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between">
+
+                                    <div class="flex min-w-0 items-start gap-3">
+                                        <div class="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-emerald-50 text-sm font-semibold text-emerald-700">
+                                            <?= e(strtoupper(substr((string) $item['mahasiswa_nama'], 0, 1))) ?>
+                                        </div>
+
+                                        <div class="min-w-0">
+                                            <h3 class="font-semibold text-slate-900 transition group-hover:text-emerald-600">
+                                                <?= e((string) $item['mahasiswa_nama']) ?>
+                                            </h3>
+
+                                            <p class="mt-1 text-sm text-slate-500">
+                                                NIM: <?= e((string) $item['nim']) ?>
+                                            </p>
+
+                                            <div class="mt-2 flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-slate-500">
+                                                <span>
+                                                    <?= e((string) $item['nama_perusahaan']) ?>
+                                                </span>
+
+                                                <span class="text-slate-300">•</span>
+
+                                                <span>
+                                                    <?= e((string) $item['judul']) ?>
+                                                </span>
+
+                                                <span class="text-slate-300">•</span>
+
+                                                <span>
+                                                    Minggu <?= e((string) $item['minggu_ke']) ?>
+                                                </span>
+                                            </div>
+
+                                            <p class="mt-1 text-xs text-slate-400">
+                                                <?= e(date('d M Y', strtotime((string) $item['tanggal_mulai']))) ?>
+                                                –
+                                                <?= e(date('d M Y', strtotime((string) $item['tanggal_selesai']))) ?>
+                                                <span class="mx-1">|</span>
+                                                Revisi ke-<?= e((string) $item['versi_terkini']) ?>
+                                            </p>
+                                        </div>
+                                    </div>
+
+                                    <div class="flex flex-wrap items-center justify-between gap-3 pl-14 lg:justify-end lg:pl-0">
+                                        <span class="inline-flex items-center gap-1.5 rounded-full bg-amber-50 px-3 py-1.5 text-xs font-medium text-amber-700">
+                                            <span class="h-1.5 w-1.5 rounded-full bg-amber-500"></span>
+                                            Menunggu verifikasi
+                                        </span>
+
+                                        <span class="inline-flex items-center gap-2 text-sm font-medium text-emerald-600 transition group-hover:text-emerald-700">
+                                            Periksa Logbook
+
+                                            <svg class="h-4 w-4 transition-transform group-hover:translate-x-1"
+                                                fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                                                    d="M5 12h14m-6-6 6 6-6 6" />
+                                            </svg>
+                                        </span>
+                                    </div>
+
+                                </div>
+                            </a>
+
+                        <?php endforeach; ?>
+                    </div>
+
+                    <div class="border-t border-slate-100 px-5 py-3 sm:px-6">
+                        <p class="text-xs text-slate-500">
+                            Menampilkan <?= count($verificationItems) ?> logbook yang menunggu verifikasi akhir.
+                        </p>
+                    </div>
+
+                <?php else: ?>
+
+                    <div class="px-5 py-16 text-center">
+                        <div class="mx-auto flex h-12 w-12 items-center justify-center rounded-full bg-slate-100 text-slate-400">
+                            <svg class="h-6 w-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.7"
+                                    d="m5 12 4 4L19 6" />
+                            </svg>
+                        </div>
+
+                        <h3 class="mt-4 text-sm font-semibold text-slate-800">
+                            Tidak Ada Logbook Menunggu Verifikasi
+                        </h3>
+
+                        <p class="mx-auto mt-1 max-w-md text-sm text-slate-500">
+                            Logbook mingguan akan muncul di sini setelah mahasiswa,
+                            mitra, dan dosen pembimbing menyelesaikan tanda tangan.
+                        </p>
+                    </div>
+
+                <?php endif; ?>
+
+            </section>
+
             <!-- Validation Queue -->
             <section class="overflow-hidden rounded-xl border border-slate-200 bg-white shadow-sm">
 

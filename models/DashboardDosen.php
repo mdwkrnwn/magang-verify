@@ -6,61 +6,135 @@ require_once __DIR__ . '/../config/database.php';
 
 class DashboardDosen
 {
-    public function getBimbingan(int $userId): array
-    {
-        global $pdo;
-        $stmt = $pdo->prepare(
-            "SELECT pm.id AS penempatan_id, pm.status AS status_penempatan,
-                    pm.tanggal_mulai, pm.tanggal_selesai,
-                    p.id AS pendaftaran_id, prof.id AS mahasiswa_id,
-                    prof.nim, prof.program_studi, u.name AS mahasiswa_nama,
-                    f.judul, m.nama_perusahaan,
-                    COALESCE(lb.minggu_total, 0) AS logbook_minggu_total,
-                    COALESCE(lb.hari_total, 0) AS logbook_hari_total,
-                    COALESCE(lb.hari_terisi, 0) AS logbook_hari_terisi
-             FROM penempatan_magang pm
-             INNER JOIN profil_dosen pd ON pd.id = pm.dosen_pembimbing_id
-             INNER JOIN pendaftaran_magang p ON p.id = pm.pendaftaran_id
-             INNER JOIN profil_mahasiswa prof ON prof.id = p.mahasiswa_id
-             INNER JOIN users u ON u.id = prof.user_id
-             INNER JOIN formasi_magang f ON f.id = p.formasi_id
-             INNER JOIN mitra m ON m.id = f.mitra_id
-             LEFT JOIN LATERAL (
-                 SELECT COUNT(lm.id) AS minggu_total,
-                        COALESCE(SUM((lm.tanggal_selesai - lm.tanggal_mulai) + 1), 0) AS hari_total,
-                        COALESCE(SUM(h.hari_terisi), 0) AS hari_terisi
-                 FROM logbook_mingguan lm
-                 LEFT JOIN LATERAL (
-                     SELECT COUNT(*) AS hari_terisi
-                     FROM logbook_harian lh
-                     WHERE lh.logbook_id = lm.id
-                 ) h ON TRUE
-                 WHERE lm.penempatan_id = pm.id
-             ) lb ON TRUE
-             WHERE pd.user_id = :user_id
-             ORDER BY CASE pm.status WHEN 'berlangsung' THEN 0 WHEN 'persiapan' THEN 1 ELSE 2 END,
-                      pm.tanggal_mulai DESC, pm.id DESC"
-        );
-        $stmt->execute(['user_id' => $userId]);
-        $placements = $stmt->fetchAll(PDO::FETCH_ASSOC);
+    
+public function getBimbingan(int $userId): array
+{
+    global $pdo;
 
-        foreach ($placements as &$placement) {
-            $placement['logbook_minggu_total'] = (int) $placement['logbook_minggu_total'];
-            $placement['logbook_hari_total'] = (int) $placement['logbook_hari_total'];
-            $placement['logbook_hari_terisi'] = (int) $placement['logbook_hari_terisi'];
-            $placement['status_label'] = match ($placement['status_penempatan']) {
-                'berlangsung' => 'Sedang Magang',
-                'persiapan' => 'Persiapan',
-                'menunggu_penilaian' => 'Menunggu Penilaian',
-                'selesai' => 'Selesai',
-                'dibatalkan' => 'Dibatalkan',
-                default => ucfirst(str_replace('_', ' ', (string) $placement['status_penempatan'])),
-            };
-        }
-        unset($placement);
+    $stmt = $pdo->prepare(
+        "SELECT
+            pm.id AS penempatan_id,
+            pm.status AS status_penempatan,
+            pm.tanggal_mulai,
+            pm.tanggal_selesai,
 
-        return $placements;
+            p.id AS pendaftaran_id,
+            prof.id AS mahasiswa_id,
+            prof.nim,
+            prof.program_studi,
+            u.name AS mahasiswa_nama,
+
+            f.judul,
+            m.nama_perusahaan,
+
+            COALESCE(lb.minggu_total, 0) AS logbook_minggu_total,
+            COALESCE(lb.hari_total, 0) AS logbook_hari_total,
+            COALESCE(lb.hari_terisi, 0) AS logbook_hari_terisi
+
+        FROM penugasan_pembimbing pp
+
+        INNER JOIN profil_dosen pd
+            ON pd.id = pp.dosen_pembimbing_id
+
+        INNER JOIN proses_magang pr
+            ON pr.id = pp.proses_magang_id
+
+        INNER JOIN pendaftaran_magang p
+            ON p.proses_magang_id = pr.id
+
+        INNER JOIN profil_mahasiswa prof
+            ON prof.id = p.mahasiswa_id
+
+        INNER JOIN users u
+            ON u.id = prof.user_id
+
+        INNER JOIN formasi_magang f
+            ON f.id = p.formasi_id
+
+        INNER JOIN mitra m
+            ON m.id = f.mitra_id
+
+        LEFT JOIN penempatan_magang pm
+            ON pm.pendaftaran_id = p.id
+            AND pm.dosen_pembimbing_id = pp.dosen_pembimbing_id
+
+        LEFT JOIN LATERAL (
+            SELECT
+                COUNT(lm.id) AS minggu_total,
+
+                COALESCE(
+                    SUM((lm.tanggal_selesai - lm.tanggal_mulai) + 1),
+                    0
+                ) AS hari_total,
+
+                COALESCE(SUM(h.hari_terisi), 0) AS hari_terisi
+
+            FROM logbook_mingguan lm
+
+            LEFT JOIN LATERAL (
+                SELECT COUNT(*) AS hari_terisi
+                FROM logbook_harian lh
+                WHERE lh.logbook_id = lm.id
+            ) h ON TRUE
+
+            WHERE lm.penempatan_id = pm.id
+        ) lb ON TRUE
+
+        WHERE
+            pd.user_id = :user_id
+            AND pp.status = 'aktif'
+            AND pr.status = 'aktif'
+            AND p.status_pendaftaran = 'diterima'
+
+        ORDER BY
+            CASE
+                WHEN pm.status = 'berlangsung' THEN 0
+                WHEN pm.status = 'persiapan' THEN 1
+                WHEN pm.id IS NULL THEN 2
+                ELSE 3
+            END,
+            pm.tanggal_mulai DESC NULLS LAST,
+            pp.id DESC"
+    );
+
+    $stmt->execute([
+        'user_id' => $userId
+    ]);
+
+    $students = $stmt->fetchAll(PDO::FETCH_ASSOC);
+
+    foreach ($students as &$student) {
+        $student['penempatan_id'] =
+            $student['penempatan_id'] !== null
+                ? (int) $student['penempatan_id']
+                : null;
+
+        $student['logbook_minggu_total'] =
+            (int) $student['logbook_minggu_total'];
+
+        $student['logbook_hari_total'] =
+            (int) $student['logbook_hari_total'];
+
+        $student['logbook_hari_terisi'] =
+            (int) $student['logbook_hari_terisi'];
+
+        $status = $student['status_penempatan'];
+
+        $student['status_label'] = match ($status) {
+            'berlangsung' => 'Sedang Magang',
+            'persiapan' => 'Persiapan',
+            'menunggu_penilaian' => 'Menunggu Penilaian',
+            'selesai' => 'Selesai',
+            'dibatalkan' => 'Dibatalkan',
+            null => 'Menunggu Penempatan',
+            default => ucfirst(str_replace('_', ' ', (string) $status)),
+        };
     }
+
+    unset($student);
+
+    return $students;
+}
 
     public function getPlacementForLecturer(int $userId, int $placementId): ?array
     {

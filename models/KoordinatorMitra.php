@@ -26,6 +26,169 @@ final class KoordinatorMitra
         return $this->db->query($sql)->fetchAll(PDO::FETCH_ASSOC);
     }
 
+    /**
+ * Mengambil data mitra dengan pencarian, filter, dan pagination.
+ */
+public function getPaginated(
+    array $filters = [],
+    int $page = 1,
+    int $perPage = 10
+): array {
+    if (!in_array($perPage, [10, 25, 50], true)) {
+        $perPage = 10;
+    }
+
+    $page = max(1, $page);
+
+    $where = [];
+    $params = [];
+
+    // Pencarian nama, kode, kategori, bidang, email, telepon, dan lokasi.
+    $keyword = trim((string) ($filters['q'] ?? ''));
+
+    if ($keyword !== '') {
+        $where[] = "(
+            nama_perusahaan ILIKE :q_nama
+            OR kode_perusahaan ILIKE :q_kode
+            OR kategori ILIKE :q_kategori
+            OR COALESCE(bidang_usaha, '') ILIKE :q_bidang
+            OR COALESCE(email, '') ILIKE :q_email
+            OR COALESCE(no_telepon, '') ILIKE :q_telepon
+            OR COALESCE(kota, '') ILIKE :q_kota
+            OR COALESCE(provinsi, '') ILIKE :q_provinsi
+        )";
+
+        $search = '%' . $keyword . '%';
+
+        $params[':q_nama'] = $search;
+        $params[':q_kode'] = $search;
+        $params[':q_kategori'] = $search;
+        $params[':q_bidang'] = $search;
+        $params[':q_email'] = $search;
+        $params[':q_telepon'] = $search;
+        $params[':q_kota'] = $search;
+        $params[':q_provinsi'] = $search;
+    }
+
+    // Filter kategori.
+    $kategori = trim((string) ($filters['kategori'] ?? ''));
+
+    $allowedCategories = [
+        'BUMN',
+        'BUMD',
+        'Perusahaan Swasta',
+        'Instansi Pemerintah',
+        'Institusi Pendidikan',
+        'UMKM',
+        'Organisasi',
+        'Lainnya',
+    ];
+
+    if (in_array($kategori, $allowedCategories, true)) {
+        $where[] = 'kategori = :kategori';
+        $params[':kategori'] = $kategori;
+    }
+
+    // Filter status aktif/nonaktif.
+    $status = (string) ($filters['status'] ?? '');
+
+    if ($status === 'aktif') {
+        $where[] = 'is_active = TRUE';
+    } elseif ($status === 'nonaktif') {
+        $where[] = 'is_active = FALSE';
+    }
+
+    $whereSql = $where
+        ? 'WHERE ' . implode(' AND ', $where)
+        : '';
+
+    // Hitung total hasil sesuai filter.
+    $countStmt = $this->db->prepare("
+        SELECT COUNT(*)
+        FROM mitra
+        {$whereSql}
+    ");
+
+    $countStmt->execute($params);
+
+    $total = (int) $countStmt->fetchColumn();
+
+    $totalPages = max(1, (int) ceil($total / $perPage));
+
+    $page = min($page, $totalPages);
+    $offset = ($page - 1) * $perPage;
+
+    // Ambil data untuk halaman aktif.
+    $sql = "
+        SELECT
+            id,
+            user_id,
+            nama_perusahaan,
+            kode_perusahaan,
+            kategori,
+            bidang_usaha,
+            deskripsi,
+            email,
+            no_telepon,
+            website,
+            provinsi,
+            kota,
+            alamat,
+            is_active,
+            created_at,
+            updated_at
+        FROM mitra
+        {$whereSql}
+        ORDER BY created_at DESC, id DESC
+        LIMIT :limit OFFSET :offset
+    ";
+
+    $stmt = $this->db->prepare($sql);
+
+    foreach ($params as $key => $value) {
+        $stmt->bindValue($key, $value, PDO::PARAM_STR);
+    }
+
+    $stmt->bindValue(':limit', $perPage, PDO::PARAM_INT);
+    $stmt->bindValue(':offset', $offset, PDO::PARAM_INT);
+
+    $stmt->execute();
+
+    $items = $stmt->fetchAll(PDO::FETCH_ASSOC);
+
+    return [
+        'items' => $items,
+        'total' => $total,
+        'page' => $page,
+        'per_page' => $perPage,
+        'total_pages' => $totalPages,
+        'from' => $total > 0 ? $offset + 1 : 0,
+        'to' => $total > 0 ? $offset + count($items) : 0,
+    ];
+}
+
+/**
+ * Statistik seluruh mitra, tidak terpengaruh filter.
+ */
+public function getStatistics(): array
+{
+    $stmt = $this->db->query("
+        SELECT
+            COUNT(*) AS total,
+            COUNT(*) FILTER (WHERE is_active = TRUE) AS aktif,
+            COUNT(*) FILTER (WHERE is_active = FALSE) AS nonaktif
+        FROM mitra
+    ");
+
+    $result = $stmt->fetch(PDO::FETCH_ASSOC);
+
+    return [
+        'total' => (int) ($result['total'] ?? 0),
+        'aktif' => (int) ($result['aktif'] ?? 0),
+        'nonaktif' => (int) ($result['nonaktif'] ?? 0),
+    ];
+}
+
     public function findById(int $id): ?array
     {
         $stmt = $this->db->prepare("SELECT id, nama_perusahaan, kode_perusahaan,

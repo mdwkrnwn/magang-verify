@@ -187,21 +187,29 @@ class Logbook
             $params['identity_id'] = $identityId;
         } elseif ($role === self::LECTURER) {
             $sql .= " AND pd.user_id = :user_id
-                      AND lm.status IN ('menunggu_dosen', 'disetujui')";
+                      AND lm.status IN (
+                          'menunggu_dosen',
+                          'menunggu_verifikasi',
+                          'disetujui'
+                      )";
             $params['user_id'] = $identityId;
-            // } elseif (in_array($role, self::VALIDATORS, true)) {
-            //     $sql .= " AND EXISTS (
-            //                   SELECT 1 FROM logbook_harian pending_day
-            //                   WHERE pending_day.logbook_id = lm.id
-            //                     AND pending_day.status_kehadiran = 'tidak_hadir'
-            //                     AND pending_day.status_validasi = 'menunggu'
-            //               )";
+        } elseif ($role === 'koordinator_magang') {
+            $sql .= " AND (
+                lm.status = 'menunggu_verifikasi'
+                OR EXISTS (
+                    SELECT 1
+                    FROM logbook_harian attendance_day
+                    WHERE attendance_day.logbook_id = lm.id
+                      AND attendance_day.status_kehadiran = 'tidak_hadir'
+                )
+            )";
         } elseif (in_array($role, self::VALIDATORS, true)) {
             $sql .= " AND EXISTS (
-                  SELECT 1 FROM logbook_harian attendance_day
-                  WHERE attendance_day.logbook_id = lm.id
-                    AND attendance_day.status_kehadiran = 'tidak_hadir'
-              )";
+                SELECT 1
+                FROM logbook_harian attendance_day
+                WHERE attendance_day.logbook_id = lm.id
+                  AND attendance_day.status_kehadiran = 'tidak_hadir'
+            )";
         } elseif ($role === self::STUDENT) {
             $sql .= ' AND prof.user_id = :user_id';
             $params['user_id'] = $identityId;
@@ -606,9 +614,18 @@ class Logbook
 
         // Identitas penanda tangan:
         // Mahasiswa = users.id
-        // Mitra     = mitra.id
+        // Mitra     = mitra.id (kolom khusus)
         // Dosen     = users.id
+
         $signerId = $identityId;
+
+        $userSignerId = $role === self::PARTNER
+            ? null
+            : $identityId;
+
+        $mitraSignerId = $role === self::PARTNER
+            ? $identityId
+            : null;
 
         // Simpan file tanda tangan.
         $signaturePath = $this->storeSignature(
@@ -709,16 +726,18 @@ class Logbook
                     revisi_id,
                     tahap,
                     penanda_tangan_id,
+                    penanda_tangan_mitra_id,
                     keputusan,
                     signature_path,
                     signature_hash,
                     snapshot_hash,
                     metadata
                 )
-             VALUES (
+                VALUES (
                     :revisi_id,
                     :tahap,
                     :signer_id,
+                    :mitra_signer_id,
                     \'disetujui\',
                     :signature_path,
                     :signature_hash,
@@ -730,7 +749,8 @@ class Logbook
             $stmt->execute([
                 'revisi_id' => (int) $revisionId,
                 'tahap' => $role,
-                'signer_id' => $signerId,
+                'signer_id' => $userSignerId,
+                'mitra_signer_id' => $mitraSignerId,
                 'signature_path' => $signaturePath,
                 'signature_hash' => $signatureHash,
                 'snapshot_hash' => $snapshotHash,
@@ -752,7 +772,7 @@ class Logbook
             $nextStatus = match ($role) {
                 self::STUDENT => 'menunggu_mitra',
                 self::PARTNER => 'menunggu_dosen',
-                self::LECTURER => 'disetujui',
+                self::LECTURER => 'menunggu_verifikasi',
             };
 
             // Perbarui status logbook mingguan.
@@ -804,6 +824,218 @@ class Logbook
             // Hapus file tanda tangan jika transaksi gagal.
             $this->deletePrivateFile($signaturePath);
 
+            throw $e;
+        }
+    }
+
+    public function decideWeeklyVerification(
+        int $weekId,
+        int $userId,
+        string $decision,
+        ?string $note = null
+    ): bool {
+        global $pdo;
+    
+        if (!in_array($decision, ['disetujui', 'perlu_revisi'], true)) {
+            throw new RuntimeException('Keputusan verifikasi tidak valid.');
+        }
+    
+        $note = $note !== null ? trim($note) : null;
+    
+        if ($decision === 'perlu_revisi' && ($note === null || $note === '')) {
+            throw new RuntimeException('Catatan revisi wajib diisi.');
+        }
+    
+        $pdo->beginTransaction();
+    
+        try {
+            // Kunci baris logbook agar tidak diproses bersamaan.
+            $weekStmt = $pdo->prepare(
+                'SELECT
+                    lm.id,
+                    lm.status,
+                    lm.versi_terkini,
+                    lr.id AS revisi_id,
+                    lr.snapshot_hash
+                 FROM logbook_mingguan lm
+                 INNER JOIN logbook_revisi lr
+                    ON lr.logbook_id = lm.id
+                    AND lr.nomor_versi = lm.versi_terkini
+                 WHERE lm.id = :week_id
+                 FOR UPDATE OF lm'
+            );
+    
+            $weekStmt->execute(['week_id' => $weekId]);
+            $week = $weekStmt->fetch(PDO::FETCH_ASSOC);
+    
+            if (!$week) {
+                throw new RuntimeException('Logbook atau revisi terkini tidak ditemukan.');
+            }
+    
+            if ($week['status'] !== 'menunggu_verifikasi') {
+                throw new RuntimeException(
+                    'Logbook tidak sedang menunggu verifikasi Koordinator.'
+                );
+            }
+    
+            $revisionId = (int) $week['revisi_id'];
+            $snapshotHash = (string) ($week['snapshot_hash'] ?? '');
+    
+            if ($snapshotHash === '') {
+                throw new RuntimeException('Snapshot revisi terkini belum tersedia.');
+            }
+    
+            // Pastikan ketiga tanda tangan sah pada revisi terkini.
+            $signatureStmt = $pdo->prepare(
+                'SELECT tahap, keputusan, signature_hash, snapshot_hash
+                 FROM logbook_tanda_tangan
+                 WHERE revisi_id = :revision_id
+                   AND tahap IN (\'mahasiswa\', \'mitra\', \'dosen\')'
+            );
+    
+            $signatureStmt->execute(['revision_id' => $revisionId]);
+            $signatures = $signatureStmt->fetchAll(PDO::FETCH_ASSOC);
+    
+            $signatureByStage = [];
+    
+            foreach ($signatures as $signature) {
+                $signatureByStage[$signature['tahap']] = $signature;
+            }
+    
+            foreach (['mahasiswa', 'mitra', 'dosen'] as $stage) {
+                $signature = $signatureByStage[$stage] ?? null;
+    
+                if (
+                    !$signature
+                    || $signature['keputusan'] !== 'disetujui'
+                    || empty($signature['signature_hash'])
+                    || !hash_equals(
+                        $snapshotHash,
+                        (string) ($signature['snapshot_hash'] ?? '')
+                    )
+                ) {
+                    throw new RuntimeException(
+                        'Tanda tangan ' . $stage
+                        . ' pada revisi terkini belum lengkap atau tidak valid.'
+                    );
+                }
+            }
+    
+            // Pastikan keputusan Koordinator belum pernah dicatat.
+            $existingStmt = $pdo->prepare(
+                'SELECT id
+                 FROM logbook_tanda_tangan
+                 WHERE revisi_id = :revision_id
+                   AND tahap = \'koordinator\'
+                 LIMIT 1'
+            );
+    
+            $existingStmt->execute(['revision_id' => $revisionId]);
+    
+            if ($existingStmt->fetchColumn() !== false) {
+                throw new RuntimeException(
+                    'Keputusan Koordinator untuk revisi ini sudah pernah dicatat.'
+                );
+            }
+    
+            // Simpan catatan revisi jika keputusan meminta perbaikan.
+            if ($decision === 'perlu_revisi') {
+                $revisionUpdate = $pdo->prepare(
+                    'UPDATE logbook_revisi
+                     SET catatan_revisi = :note
+                     WHERE id = :revision_id'
+                );
+    
+                $revisionUpdate->execute([
+                    'note' => $note,
+                    'revision_id' => $revisionId,
+                ]);
+            }
+    
+            // Catat keputusan Koordinator sebagai bagian dari riwayat revisi.
+            $decisionStmt = $pdo->prepare(
+                'INSERT INTO logbook_tanda_tangan (
+                    revisi_id,
+                    tahap,
+                    penanda_tangan_id,
+                    penanda_tangan_mitra_id,
+                    keputusan,
+                    catatan,
+                    ditandatangani_pada,
+                    snapshot_hash,
+                    metadata
+                ) VALUES (
+                    :revision_id,
+                    \'koordinator\',
+                    :user_id,
+                    NULL,
+                    :decision,
+                    :note,
+                    CURRENT_TIMESTAMP,
+                    :snapshot_hash,
+                    CAST(:metadata AS jsonb)
+                )'
+            );
+    
+            $decisionStmt->execute([
+                'revision_id' => $revisionId,
+                'user_id' => $userId,
+                'decision' => $decision,
+                'note' => $note,
+                'snapshot_hash' => $snapshotHash,
+                'metadata' => json_encode([
+                    'role' => 'koordinator_magang',
+                    'decided_at' => (new DateTimeImmutable())->format(
+                        DateTimeInterface::ATOM
+                    ),
+                    'ip' => $_SERVER['REMOTE_ADDR'] ?? null,
+                    'user_agent' => mb_substr(
+                        (string) ($_SERVER['HTTP_USER_AGENT'] ?? ''),
+                        0,
+                        500
+                    ),
+                ], JSON_UNESCAPED_SLASHES),
+            ]);
+    
+            // Perbarui status mingguan.
+            $updateStmt = $pdo->prepare(
+                'UPDATE logbook_mingguan
+                 SET status = :status,
+                     updated_at = CURRENT_TIMESTAMP
+                 WHERE id = :week_id'
+            );
+    
+            $updateStmt->execute([
+                'status' => $decision,
+                'week_id' => $weekId,
+            ]);
+    
+            // Catat aktivitas Koordinator.
+            $activity = $decision === 'disetujui'
+                ? 'Logbook mingguan disetujui Koordinator.'
+                : 'Logbook mingguan dikembalikan untuk revisi. Catatan: ' . $note;
+    
+            $activityId = (new AktivitasPengguna())->log(
+                $userId,
+                'Verifikasi logbook mingguan',
+                $activity,
+                'logbook',
+                'logbook_mingguan',
+                $weekId
+            );
+    
+            if ($activityId < 1) {
+                throw new RuntimeException('Pencatatan aktivitas Koordinator gagal.');
+            }
+    
+            $pdo->commit();
+    
+            return true;
+        } catch (Throwable $e) {
+            if ($pdo->inTransaction()) {
+                $pdo->rollBack();
+            }
+    
             throw $e;
         }
     }
@@ -948,6 +1180,88 @@ class Logbook
         $stmt->execute($params);
         return $stmt->fetchAll(PDO::FETCH_ASSOC);
     }
+
+    public function getWeeklyVerificationQueue(): array
+{
+    global $pdo;
+
+    $sql = "
+        SELECT
+            lm.id,
+            lm.penempatan_id,
+            lm.minggu_ke,
+            lm.tanggal_mulai,
+            lm.tanggal_selesai,
+            lm.versi_terkini,
+            lm.status,
+            u.name AS mahasiswa_nama,
+            prof.nim,
+            m.nama_perusahaan,
+            f.judul
+        FROM logbook_mingguan lm
+        INNER JOIN penempatan_magang pm
+            ON pm.id = lm.penempatan_id
+        INNER JOIN pendaftaran_magang p
+            ON p.id = pm.pendaftaran_id
+        INNER JOIN profil_mahasiswa prof
+            ON prof.id = p.mahasiswa_id
+        INNER JOIN users u
+            ON u.id = prof.user_id
+        INNER JOIN formasi_magang f
+            ON f.id = p.formasi_id
+        INNER JOIN mitra m
+            ON m.id = f.mitra_id
+        WHERE lm.status = 'menunggu_verifikasi'
+
+          -- Tanda tangan mahasiswa pada revisi terkini
+          AND EXISTS (
+              SELECT 1
+              FROM logbook_revisi lr
+              INNER JOIN logbook_tanda_tangan ltt
+                  ON ltt.revisi_id = lr.id
+              WHERE lr.logbook_id = lm.id
+                AND lr.nomor_versi = lm.versi_terkini
+                AND ltt.tahap = 'mahasiswa'
+                AND ltt.keputusan = 'disetujui'
+                AND NULLIF(ltt.signature_hash, '') IS NOT NULL
+                AND ltt.snapshot_hash = lr.snapshot_hash
+          )
+
+          -- Tanda tangan mitra pada revisi terkini
+          AND EXISTS (
+              SELECT 1
+              FROM logbook_revisi lr
+              INNER JOIN logbook_tanda_tangan ltt
+                  ON ltt.revisi_id = lr.id
+              WHERE lr.logbook_id = lm.id
+                AND lr.nomor_versi = lm.versi_terkini
+                AND ltt.tahap = 'mitra'
+                AND ltt.keputusan = 'disetujui'
+                AND NULLIF(ltt.signature_hash, '') IS NOT NULL
+                AND ltt.snapshot_hash = lr.snapshot_hash
+          )
+
+          -- Tanda tangan dosen pada revisi terkini
+          AND EXISTS (
+              SELECT 1
+              FROM logbook_revisi lr
+              INNER JOIN logbook_tanda_tangan ltt
+                  ON ltt.revisi_id = lr.id
+              WHERE lr.logbook_id = lm.id
+                AND lr.nomor_versi = lm.versi_terkini
+                AND ltt.tahap = 'dosen'
+                AND ltt.keputusan = 'disetujui'
+                AND NULLIF(ltt.signature_hash, '') IS NOT NULL
+                AND ltt.snapshot_hash = lr.snapshot_hash
+          )
+
+        ORDER BY lm.tanggal_mulai ASC, lm.minggu_ke ASC
+    ";
+
+    $stmt = $pdo->query($sql);
+
+    return $stmt->fetchAll(PDO::FETCH_ASSOC);
+}
 
     public function getPendingAbsenceSummary(): array
     {
@@ -1142,8 +1456,7 @@ class Logbook
             'dosen' => (int) ($row['dosen_user_id'] ?? 0) === $identityId
                 && in_array($row['week_status'], ['menunggu_dosen', 'disetujui'], true),
             'tendik', 'koordinator_magang' =>
-            $row['status_kehadiran'] === 'tidak_hadir'
-                && $row['status_validasi'] === 'menunggu',
+                $row['status_kehadiran'] === 'tidak_hadir',
             default => false,
         };
 
@@ -1200,7 +1513,7 @@ class Logbook
             AND u.id = ltt.penanda_tangan_id
          LEFT JOIN mitra m
             ON ltt.tahap = \'mitra\'
-            AND m.id = ltt.penanda_tangan_id
+            AND m.id = ltt.penanda_tangan_mitra_id
          WHERE lm.id = :week_id
          ORDER BY
             CASE ltt.tahap
@@ -1265,7 +1578,9 @@ class Logbook
             'missing' => $missing,
             'pending_validation' => $pendingValidation,
             'rejected_validation' => $rejectedValidation,
-            'complete' => count($missing) === 0 && $pendingValidation === 0 && $rejectedValidation === 0,
+            'complete' => count($indexed) >= 5
+                && $pendingValidation === 0
+                && $rejectedValidation === 0,
             'period_ended' => new DateTimeImmutable('today') >= $end,
         ];
     }
@@ -1288,7 +1603,8 @@ class Logbook
             'draft' => 'Belum ditandatangani mahasiswa',
             'menunggu_mitra' => 'Menunggu tanda tangan mitra',
             'menunggu_dosen' => 'Menunggu tanda tangan dosen',
-            'disetujui' => 'Selesai ditandatangani',
+            'menunggu_verifikasi' => 'Menunggu verifikasi Koordinator',
+            'disetujui' => 'Disetujui Koordinator',
             'perlu_revisi' => 'Perlu diperbaiki',
             'ditolak' => 'Ditolak',
             default => ucfirst(str_replace('_', ' ', $status)),
@@ -1297,7 +1613,11 @@ class Logbook
 
     private function assertStudentCanEdit(array $week): void
     {
-        if (in_array($week['status'], ['menunggu_dosen', 'disetujui'], true)) {
+        if (in_array($week['status'], [
+            'menunggu_dosen',
+            'menunggu_verifikasi',
+            'disetujui'
+        ], true)) {
             throw new RuntimeException('Logbook terkunci karena mitra sudah menandatangani. Data tidak dapat diubah lagi.');
         }
     }
@@ -1316,12 +1636,24 @@ class Logbook
                 throw new RuntimeException('Minggu logbook belum selesai. Tanda tangan mahasiswa tersedia setelah periode minggu berakhir.');
             }
             if (!$complete['complete']) {
-                if (!empty($complete['missing'])) {
-                    throw new RuntimeException('Lengkapi semua tanggal dalam minggu ini sebelum tanda tangan.');
+                if (($complete['filled'] ?? 0) < 5) {
+                    throw new RuntimeException(
+                        'Logbook harus memiliki minimal 5 hari kegiatan sebelum tanda tangan.'
+                    );
                 }
+            
                 if ($complete['pending_validation'] > 0) {
-                    throw new RuntimeException('Masih ada ketidakhadiran yang menunggu validasi Tendik/Koordinator.');
+                    throw new RuntimeException(
+                        'Masih ada ketidakhadiran yang menunggu validasi Tendik/Koordinator.'
+                    );
                 }
+            
+                if ($complete['rejected_validation'] > 0) {
+                    throw new RuntimeException(
+                        'Masih ada data logbook yang ditolak dan perlu diperbaiki.'
+                    );
+                }
+            
                 throw new RuntimeException('Masih ada data logbook yang belum memenuhi syarat.');
             }
         } elseif ($role === self::PARTNER) {

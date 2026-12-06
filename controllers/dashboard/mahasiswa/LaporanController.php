@@ -970,23 +970,29 @@ class LaporanController
     /*
      * Generate DOCX.
      */
-    LaporanMingguanDocxGenerator::generate(
-        $templatePath,
-        $outputPath,
-        $activities,
-        [
-            'minggu_ke' => $mingguKe,
-
-            /*
-             * Untuk tahap pertama, data yang sudah pasti
-             * berasal dari Logbook kita isi otomatis.
-             */
-            'periode_minggu' =>
-                ($selectedLogbook['tanggal_mulai'] ?? '') .
-                ' s/d ' .
-                ($selectedLogbook['tanggal_selesai'] ?? ''),
-        ]
-    );
+    
+LaporanMingguanDocxGenerator::generate(
+    $templatePath,
+    $outputPath,
+    $activities,
+    [
+        'nama_mahasiswa' => (string) ($laporan['nama_mahasiswa'] ?? ''),
+        'nim' => (string) ($laporan['nim'] ?? ''),
+        'program_studi' => (string) ($laporan['program_studi'] ?? ''),
+        'tempat_magang' => (string) ($laporan['nama_perusahaan'] ?? ''),
+        'unit_bagian' => (string) ($laporan['posisi_magang'] ?? ''),
+        'dosen_pembimbing' => (string) ($laporan['dosen_pembimbing'] ?? ''),
+        'periode_magang' =>
+            ($laporan['tanggal_mulai'] ?? '') .
+            ' s/d ' .
+            ($laporan['tanggal_selesai'] ?? ''),
+        'minggu_ke' => $mingguKe,
+        'periode_minggu' =>
+            ($selectedLogbook['tanggal_mulai'] ?? '') .
+            ' s/d ' .
+            ($selectedLogbook['tanggal_selesai'] ?? ''),
+    ]
+);
 
     /*
      * Download file hasil generate.

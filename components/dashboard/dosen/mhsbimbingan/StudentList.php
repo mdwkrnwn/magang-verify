@@ -2,7 +2,10 @@
     <div class="flex items-center justify-between px-5 py-4 border-b border-slate-100">
         <div>
             <h2 class="font-semibold text-slate-900">Mahasiswa Bimbingan</h2>
-            <p class="mt-1 text-xs text-slate-500"><?= e((string) ($statistics['mahasiswa'] ?? 0)) ?> mahasiswa dalam penempatan yang menjadi bimbingan Anda</p>
+            <p class="mt-1 text-xs text-slate-500">
+    <?= e((string) ($statistics['mahasiswa'] ?? 0)) ?>
+    mahasiswa dengan penugasan pembimbing aktif
+</p>
         </div>
         <span class="hidden px-3 py-1 text-xs font-medium text-blue-600 bg-blue-50 rounded-full sm:inline-flex">Data Bimbingan</span>
     </div>
@@ -11,7 +14,9 @@
         <?php foreach (($students ?? []) as $student): ?>
             <?php
             $studentName = (string) ($student['mahasiswa_nama'] ?? 'Mahasiswa');
-            $status = (string) ($student['status_penempatan'] ?? 'persiapan');
+            $status = (string) (
+                $student['status_penempatan'] ?? 'menunggu_penempatan'
+            );
             $initials = function_exists('initials') ? initials($studentName) : strtoupper(mb_substr($studentName, 0, 2));
             $start = strtotime((string) ($student['tanggal_mulai'] ?? ''));
             $end = strtotime((string) ($student['tanggal_selesai'] ?? ''));
@@ -20,7 +25,8 @@
                 'berlangsung' => ['text-emerald-700 bg-emerald-50', 'bg-emerald-500'],
                 'selesai' => ['text-violet-700 bg-violet-50', 'bg-violet-500'],
                 'dibatalkan' => ['text-red-700 bg-red-50', 'bg-red-500'],
-                default => ['text-amber-700 bg-amber-50', 'bg-amber-500'],
+                'menunggu_penempatan' => ['text-amber-700 bg-amber-50', 'bg-amber-500'],
+                default => ['text-blue-700 bg-blue-50', 'bg-blue-500'],
             };
             ?>
             <article
@@ -47,26 +53,38 @@
                         </div>
                     </div>
                     <div class="flex items-center justify-between gap-3 lg:flex-col lg:items-end">
-                        <span class="text-xs text-slate-500">
-                            Penempatan #<?= e((string) ($student['penempatan_id'] ?? '')) ?>
-                        </span>
 
-                        <a
-                            href="<?= e(url('/dashboard/dosen/bimbingan/detail/' . (string) $student['penempatan_id'])) ?>"
-                            class="inline-flex items-center justify-center gap-2 px-4 py-2 text-xs font-semibold text-blue-700 transition bg-blue-50 rounded-3xl hover:bg-blue-100">
+    <?php if (!empty($student['penempatan_id'])): ?>
 
-                            Detail
+        <span class="text-xs text-slate-500">
+            Penempatan #<?= e((string) $student['penempatan_id']) ?>
+        </span>
 
-                            <svg
-                                class="w-4 h-4"
-                                fill="none"
-                                stroke="currentColor"
-                                stroke-width="2"
-                                viewBox="0 0 24 24">
-                                <path stroke-linecap="round" stroke-linejoin="round" d="M9 5l7 7-7 7" />
-                            </svg>
-                        </a>
-                    </div>
+        <a
+            href="<?= e(url('/dashboard/dosen/bimbingan/detail/' . (string) $student['penempatan_id'])) ?>"
+            class="inline-flex items-center justify-center gap-2 px-4 py-2 text-xs font-semibold text-blue-700 transition bg-blue-50 rounded-3xl hover:bg-blue-100">
+
+            Detail
+
+            <svg
+                class="w-4 h-4"
+                fill="none"
+                stroke="currentColor"
+                stroke-width="2"
+                viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M9 5l7 7-7 7" />
+            </svg>
+        </a>
+
+    <?php else: ?>
+
+        <span class="text-xs font-medium text-amber-600">
+            Menunggu penempatan
+        </span>
+
+    <?php endif; ?>
+
+</div>
                 </div>
             </article>
         <?php endforeach; ?>

@@ -1,3 +1,11 @@
+<?php
+$placements = array_values(array_filter(
+    $students ?? [],
+    static fn(array $student): bool =>
+        !empty($student['penempatan_id'])
+));
+?>
+
 <div class="p-5 bg-white border border-gray-100 shadow-sm sm:p-7 rounded-2xl">
     <div class="flex flex-wrap items-start justify-between gap-3 mb-6">
         <div>
@@ -24,7 +32,7 @@
     </div>
 
     <div class="space-y-3">
-        <?php foreach (array_slice($students ?? [], 0, 3) as $student): ?>
+        <?php foreach (array_slice($placements, 0, 3) as $student): ?>
             <?php
             $status = (string) ($student['status_penempatan'] ?? 'persiapan');
             $badge = match ($status) {
@@ -49,7 +57,7 @@
             </div>
         <?php endforeach; ?>
 
-        <?php if (empty($students)): ?>
+        <?php if (empty($placements)): ?>
             <div class="px-4 py-8 text-center border border-dashed border-gray-200 rounded-xl">
                 <p class="text-sm font-medium text-gray-700">Belum ada penempatan untuk dimonitor.</p>
             </div>
