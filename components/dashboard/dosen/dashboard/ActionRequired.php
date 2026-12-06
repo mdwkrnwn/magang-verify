@@ -4,7 +4,7 @@
             <h2 class="text-lg font-semibold text-gray-900">Perlu Tindakan</h2>
             <p class="mt-1 text-sm text-gray-500">Logbook yang membutuhkan tanda tangan dosen pembimbing.</p>
         </div>
-        <span class="px-3 py-1 text-xs font-medium text-orange-700 bg-orange-50 rounded-full">
+        <span class="px-3 py-1 text-xs font-medium text-orange-700 rounded-full bg-orange-50">
             <?= e((string) count($pendingLogbooks ?? [])) ?> Logbook
         </span>
     </div>
@@ -18,15 +18,47 @@
                     <p class="mt-1 text-sm text-gray-500"><?= e((string) ($item['nama_perusahaan'] ?? '-')) ?></p>
                     <p class="mt-2 text-xs text-gray-400">Minggu ke-<?= e((string) ($item['minggu_ke'] ?? '')) ?></p>
                     <a href="<?= e(url('/dashboard/dosen/logbook/detail/' . (int) $item['id'])) ?>" class="inline-flex items-center mt-4 text-sm font-medium text-blue-600 hover:text-blue-700">
-                        Review &amp; tanda tangan <span class="ml-1" aria-hidden="true">→</span>
+                        Review &amp; tanda tangan
+                        <svg xmlns="http://www.w3.org/2000/svg"
+                            class="w-4 h-4 ml-1"
+                            viewBox="0 0 24 24"
+                            fill="none"
+                            stroke="currentColor"
+                            stroke-width="2"
+                            stroke-linecap="round"
+                            stroke-linejoin="round"
+                            aria-hidden="true">
+                            <path d="M5 12h14" />
+                            <path d="m12 5 7 7-7 7" />
+                        </svg>
                     </a>
                 </div>
             <?php endforeach; ?>
         </div>
     <?php else: ?>
-        <div class="px-4 py-8 text-center border border-dashed border-gray-200 rounded-xl">
-            <p class="text-sm font-medium text-gray-700">Tidak ada logbook yang menunggu tindakan.</p>
-            <p class="mt-1 text-xs text-gray-500">Logbook akan tampil setelah mahasiswa dan mitra menandatangani versi yang sama.</p>
+        <div class="px-4 py-8 text-center border border-gray-200 border-dashed rounded-xl">
+            <div class="flex items-center justify-center mx-auto text-gray-400 bg-gray-100 w-14 h-14 rounded-2xl">
+                <svg xmlns="http://www.w3.org/2000/svg"
+                    class="w-7 h-7"
+                    viewBox="0 0 24 24"
+                    fill="none"
+                    stroke="currentColor"
+                    stroke-width="1.8"
+                    stroke-linecap="round"
+                    stroke-linejoin="round"
+                    aria-hidden="true">
+                    <rect x="3" y="4" width="18" height="17" rx="2" />
+                    <path d="M16 2v4M8 2v4M3 10h18" />
+                    <path d="m9 16 2 2 4-4" />
+                </svg>
+            </div>
+
+            <p class="mt-4 text-sm font-semibold text-gray-800">
+                Tidak ada logbook yang menunggu tindakan.
+            </p>
+            <p class="mt-1 text-xs text-gray-500">
+                Logbook akan tampil setelah mahasiswa dan mitra menandatangani versi yang sama.
+            </p>
         </div>
     <?php endif; ?>
 

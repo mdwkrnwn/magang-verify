@@ -23,7 +23,7 @@
             href="<?= url('/dashboard/dosen/bimbingan') ?>"
             class="flex items-center gap-3 p-4 bg-white rounded-xl hover:bg-blue-50">
 
-            <div class="flex items-center justify-center w-10 h-10 text-blue-600 bg-blue-50 rounded-lg shrink-0">
+            <div class="flex items-center justify-center w-10 h-10 text-blue-600 rounded-lg bg-blue-50 shrink-0">
 
                 <svg
                     class="w-5 h-5"
@@ -59,37 +59,36 @@
         <!-- Pengajuan -->
 
         <a
-            href="<?= url('/dashboard/dosen/pengajuan') ?>"
+            href="<?= url('/dashboard/dosen/verifikasi-laporan') ?>"
             class="flex items-center gap-3 p-4 bg-white rounded-xl hover:bg-blue-50">
 
-            <div class="flex items-center justify-center w-10 h-10 text-orange-600 bg-orange-50 rounded-lg shrink-0">
+            <div class="flex items-center justify-center w-10 h-10 text-orange-600 rounded-lg bg-orange-50 shrink-0">
 
                 <svg
+                    xmlns="http://www.w3.org/2000/svg"
                     class="w-5 h-5"
                     fill="none"
                     stroke="currentColor"
-                    viewBox="0 0 24 24">
-
-                    <path
-                        stroke-linecap="round"
-                        stroke-linejoin="round"
-                        stroke-width="2"
-                        d="M9 12h6m-6 4h4M7 3h8l4 4v14H7a2 2 0 01-2-2V5a2 2 0 012-2Zm8 0v5h4" />
-
+                    stroke-width="2"
+                    stroke-linecap="round"
+                    stroke-linejoin="round"
+                    viewBox="0 0 24 24"
+                    aria-hidden="true">
+                    <path d="M9 12h6m-6 4h4M7 3h8l4 4v14H7a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2Z" />
+                    <path d="M15 3v5h4" />
+                    <path d="m9 12 1.5 1.5L14 10" />
                 </svg>
 
             </div>
 
             <div class="min-w-0">
-
                 <p class="text-sm font-semibold text-gray-900">
-                    Pengajuan Magang
+                    Verifikasi Laporan
                 </p>
 
                 <p class="mt-1 text-xs text-gray-500">
-                    Review pengajuan
+                    Review dan verifikasi laporan
                 </p>
-
             </div>
 
         </a>
@@ -101,7 +100,7 @@
             href="<?= url('/dashboard/dosen/logbook') ?>"
             class="flex items-center gap-3 p-4 bg-white rounded-xl hover:bg-blue-50">
 
-            <div class="flex items-center justify-center w-10 h-10 text-green-600 bg-green-50 rounded-lg shrink-0">
+            <div class="flex items-center justify-center w-10 h-10 text-green-600 rounded-lg bg-green-50 shrink-0">
 
                 <svg
                     class="w-5 h-5"
