@@ -101,6 +101,8 @@ final class TendikUserController
             'program_studi' => '',
             'angkatan' => '',
             'no_telepon' => '',
+            'source_type' => 'manual',
+            'identity_type' => 'nidn',
         ];
 
         $error = null;
@@ -132,6 +134,8 @@ final class TendikUserController
                     : '',
 
                 'no_telepon' => trim((string) ($_POST['no_telepon'] ?? '')),
+                'source_type' => trim((string) ($_POST['source_type'] ?? 'manual')),
+                'identity_type' => trim((string) ($_POST['identity_type'] ?? 'nidn')),
             ];
 
             try {
@@ -140,23 +144,21 @@ final class TendikUserController
                 // VALIDASI UMUM
                 // ==========================================
 
-                if ($form['name'] === '') {
-                    throw new InvalidArgumentException(
-                        'Nama lengkap wajib diisi.'
-                    );
-                }
+                // Nama dan email wajib untuk pembuatan akun baru.
+                // Jika mengambil akun Dosen/Tendik, data akun berasal dari database.
+                $isCoordinatorExistingSource = $role === 'koordinator_magang'
+                    && in_array($form['source_type'], ['dosen', 'tendik'], true);
 
-
-                if ($form['email'] === '') {
-                    throw new InvalidArgumentException(
-                        'Email wajib diisi.'
-                    );
-                }
-
-                if (!filter_var($form['email'], FILTER_VALIDATE_EMAIL)) {
-                    throw new InvalidArgumentException(
-                        'Format email tidak valid.'
-                    );
+                if (!$isCoordinatorExistingSource) {
+                    if ($form['name'] === '') {
+                        throw new InvalidArgumentException('Nama lengkap wajib diisi.');
+                    }
+                    if ($form['email'] === '') {
+                        throw new InvalidArgumentException('Email wajib diisi.');
+                    }
+                    if (!filter_var($form['email'], FILTER_VALIDATE_EMAIL)) {
+                        throw new InvalidArgumentException('Format email tidak valid.');
+                    }
                 }
 
                 if (!in_array($role, $roles, true)) {
@@ -220,17 +222,32 @@ final class TendikUserController
                 // ==========================================
 
                 if ($role === 'koordinator_magang') {
-
-                    if ($form['nidn'] === '') {
-                        throw new InvalidArgumentException(
-                            'NIDN koordinator magang wajib diisi.'
-                        );
+                    if (!in_array($form['source_type'], ['dosen', 'tendik', 'manual'], true)) {
+                        throw new InvalidArgumentException('Sumber akun Koordinator Magang tidak valid.');
                     }
 
-                    if ($form['no_telepon'] === '') {
-                        throw new InvalidArgumentException(
-                            'Nomor telepon koordinator magang wajib diisi.'
-                        );
+                    if ($form['source_type'] === 'dosen') {
+                        $form['nidn'] = trim((string) ($_POST['source_identity'] ?? ''));
+                        if ($form['nidn'] === '') {
+                            throw new InvalidArgumentException('Pilih akun Dosen terlebih dahulu.');
+                        }
+                        $form['nip'] = '';
+                    } elseif ($form['source_type'] === 'tendik') {
+                        $form['nip'] = trim((string) ($_POST['source_identity'] ?? ''));
+                        if ($form['nip'] === '') {
+                            throw new InvalidArgumentException('Pilih akun Tendik terlebih dahulu.');
+                        }
+                        $form['nidn'] = '';
+                    } else {
+                        if (!in_array($form['identity_type'], ['nidn', 'nip'], true)) {
+                            throw new InvalidArgumentException('Pilih jenis identitas NIDN atau NIP.');
+                        }
+                        $identity = $form['identity_type'] === 'nip' ? $form['nip'] : $form['nidn'];
+                        if ($identity === '') {
+                            throw new InvalidArgumentException(
+                                ($form['identity_type'] === 'nip' ? 'NIP' : 'NIDN') . ' Koordinator Magang wajib diisi.'
+                            );
+                        }
                     }
                 }
 
@@ -311,6 +328,8 @@ final class TendikUserController
                     'program_studi' => $form['program_studi'],
                     'angkatan' => $form['angkatan'],
                     'no_telepon' => $form['no_telepon'],
+                    'source_type' => $form['source_type'],
+                    'identity_type' => $form['identity_type'],
                 ], $actorId);
 
                 // ==========================================
@@ -361,6 +380,30 @@ final class TendikUserController
 
                 $error = 'Terjadi kesalahan saat memproses data user.';
             }
+        }
+
+        // Daftar akun aktif yang dapat diberi role tambahan Koordinator Magang.
+        $coordinatorCandidates = ['dosen' => [], 'tendik' => []];
+        global $pdo;
+        foreach (['dosen' => ['profil_dosen', 'nidn'], 'tendik' => ['profil_tendik', 'nip']] as $source => [$table, $identityColumn]) {
+            $sql = "SELECT u.name, p.email, p.{$identityColumn} AS identity
+                    FROM {$table} p
+                    INNER JOIN users u ON u.id = p.user_id
+                    WHERE u.is_active = TRUE
+                      AND (
+                          u.role = :primary_role
+                          OR EXISTS (
+                              SELECT 1 FROM user_roles ur
+                              WHERE ur.user_id = u.id AND ur.role = :additional_role
+                          )
+                      )
+                    ORDER BY u.name ASC";
+            $stmt = $pdo->prepare($sql);
+            $stmt->execute([
+                'primary_role' => $source,
+                'additional_role' => $source,
+            ]);
+            $coordinatorCandidates[$source] = $stmt->fetchAll(PDO::FETCH_ASSOC) ?: [];
         }
 
         require __DIR__ . '/../../../pages/dashboard/tendik/users/create.php';

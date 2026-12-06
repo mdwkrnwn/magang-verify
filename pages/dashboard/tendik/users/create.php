@@ -92,7 +92,49 @@ $currentRole = (string) ($form['role'] ?? '');
                         </div>
 
                         <div class="grid grid-cols-1 gap-5 sm:grid-cols-2">
-                            <div>
+                        <div id="coordinator-source-field" class="sm:col-span-2" hidden>
+                                <label for="source_type" class="block mb-2 text-sm font-medium text-gray-700">Sumber Akun Koordinator <span class="text-red-500">*</span></label>
+                                <select id="source_type" name="source_type" class="w-full rounded-xl border border-slate-200 bg-white px-4 py-2.5 text-sm text-gray-800">
+                                    <option value="dosen">Ambil dari akun Dosen terdaftar</option>
+                                    <option value="tendik">Ambil dari akun Tendik terdaftar</option>
+                                    <option value="manual" selected>Input akun secara manual</option>
+                                </select>
+                                <p class="mt-1.5 text-xs text-gray-400">Jika mengambil akun terdaftar, role asal (Dosen/Tendik) tetap dipertahankan.</p>
+                            </div>
+
+                            <div id="coordinator-existing-field" class="sm:col-span-2" hidden>
+                                <label for="source-picker-button" class="block mb-2 text-sm font-medium text-gray-700">Pilih Akun Terdaftar <span class="text-red-500">*</span></label>
+                                <div id="source-picker" class="relative">
+                                    <button id="source-picker-button" type="button" aria-haspopup="listbox" aria-expanded="false"
+                                        class="flex w-full items-center justify-between rounded-xl border border-slate-200 bg-white px-4 py-2.5 text-left text-sm text-gray-800 outline-none transition hover:border-blue-400 focus:border-blue-500 focus:ring-2 focus:ring-blue-100">
+                                        <span id="source-picker-label" class="text-gray-400">Pilih akun terdaftar</span>
+                                        <svg class="h-4 w-4 shrink-0 text-gray-500" viewBox="0 0 20 20" fill="currentColor" aria-hidden="true"><path fill-rule="evenodd" d="M5.22 7.22a.75.75 0 011.06 0L10 10.94l3.72-3.72a.75.75 0 111.06 1.06l-4.25 4.25a.75.75 0 01-1.06 0L5.22 8.28a.75.75 0 010-1.06z" clip-rule="evenodd" /></svg>
+                                    </button>
+                                    <div id="source-picker-menu" class="absolute z-30 mt-2 w-full rounded-xl border border-slate-200 bg-white p-2 shadow-lg" hidden>
+                                        <input id="source-search" type="search" autocomplete="off" role="searchbox"
+                                            placeholder="Cari nama atau nomor identitas..."
+                                            class="mb-2 w-full rounded-lg border border-slate-200 bg-white px-3 py-2 text-sm text-gray-800 outline-none placeholder:text-gray-400 focus:border-blue-500 focus:ring-2 focus:ring-blue-100">
+                                        <div id="source-picker-options" role="listbox" class="max-h-60 overflow-y-auto"></div>
+                                        <p id="source-search-empty" class="px-3 py-3 text-sm text-amber-600" hidden>Akun tidak ditemukan. Coba kata kunci lain.</p>
+                                    </div>
+                                    <select id="source_identity" name="source_identity" class="hidden" tabindex="-1" aria-hidden="true">
+                                        <option value="">Pilih akun</option>
+                                        <?php foreach (($coordinatorCandidates['dosen'] ?? []) as $candidate): ?>
+                                            <option data-source="dosen" value="<?= e($candidate['identity']) ?>">
+                                                <?= e($candidate['name']) ?> — NIDN: <?= e($candidate['identity']) ?>
+                                            </option>
+                                        <?php endforeach; ?>
+                                        <?php foreach (($coordinatorCandidates['tendik'] ?? []) as $candidate): ?>
+                                            <option data-source="tendik" value="<?= e($candidate['identity']) ?>">
+                                                <?= e($candidate['name']) ?> — NIP: <?= e($candidate['identity']) ?>
+                                            </option>
+                                        <?php endforeach; ?>
+                                    </select>
+                                </div>
+                                <p class="mt-1.5 text-xs text-gray-400">Klik pilihan akun untuk membuka daftar, lalu cari nama atau nomor identitas langsung di dalam dropdown.</p>
+                            </div>
+                            
+                            <div id="name-field">
                                 <label for="name" class="block mb-2 text-sm font-medium text-gray-700">
                                     Nama Lengkap <span class="text-red-500">*</span>
                                 </label>
@@ -101,7 +143,7 @@ $currentRole = (string) ($form['role'] ?? '');
                                     class="w-full rounded-xl border border-slate-200 bg-white px-4 py-2.5 text-sm text-gray-800 outline-none transition placeholder:text-gray-400 focus:border-blue-500 focus:ring-2 focus:ring-blue-100">
                             </div>
 
-                            <div>
+                            <div id="email-field">
                                 <label for="email" class="block mb-2 text-sm font-medium text-gray-700">
                                     Email
                                 </label>
@@ -124,8 +166,16 @@ $currentRole = (string) ($form['role'] ?? '');
                                     <?php endforeach; ?>
                                 </select>
                                 <p class="mt-1.5 text-xs text-gray-400">
-                                    Setiap akun hanya memiliki satu role. Akun Mitra dikelola oleh Koordinator Magang.
+                                    Koordinator Magang dapat menggunakan akun Dosen/Tendik yang sudah terdaftar atau membuat akun baru. Akun Mitra dikelola oleh Koordinator Magang.
                                 </p>
+                            </div>
+
+                            <div id="coordinator-identity-type-field" class="sm:col-span-2" hidden>
+                                <label for="identity_type" class="block mb-2 text-sm font-medium text-gray-700">Jenis Identitas Login <span class="text-red-500">*</span></label>
+                                <select id="identity_type" name="identity_type" class="w-full rounded-xl border border-slate-200 bg-white px-4 py-2.5 text-sm text-gray-800">
+                                    <option value="nidn">NIDN</option>
+                                    <option value="nip">NIP</option>
+                                </select>
                             </div>
 
                             <div id="nim-field" class="sm:col-span-2" hidden>
@@ -200,7 +250,7 @@ $currentRole = (string) ($form['role'] ?? '');
                             <div>
                                 <h2 class="text-sm font-semibold text-gray-900">Password Awal Dibuat Otomatis</h2>
                                 <p class="mt-1 text-xs leading-5 text-gray-600">
-                                    Password awal mengikuti identitas akun: NIM untuk Mahasiswa, NIDN untuk Dosen dan Koordinator Magang, serta NIP untuk Tendik. Password disimpan dalam bentuk hash.
+                                    Password awal mengikuti identitas akun: NIM untuk Mahasiswa, NIDN/NIP untuk akun Koordinator Magang manual, serta identitas akun asal jika menggunakan Dosen/Tendik. Password disimpan dalam bentuk hash.
                                 </p>
                             </div>
                         </div>
@@ -231,20 +281,104 @@ $currentRole = (string) ($form['role'] ?? '');
             const roleSelect = document.getElementById('role');
             if (!roleSelect) return;
 
+            const sourceType = document.getElementById('source_type');
+            const sourceIdentity = document.getElementById('source_identity');
+            const sourceSearch = document.getElementById('source-search');
+            const sourceSearchEmpty = document.getElementById('source-search-empty');
+            const sourcePickerButton = document.getElementById('source-picker-button');
+            const sourcePickerMenu = document.getElementById('source-picker-menu');
+            const sourcePickerLabel = document.getElementById('source-picker-label');
+            const sourcePickerOptions = document.getElementById('source-picker-options');
+            const identityType = document.getElementById('identity_type');
+            const nameField = document.getElementById('name-field');
+            const emailField = document.getElementById('email-field');
+            const nameInput = document.getElementById('name');
+            const emailInput = document.getElementById('email');
+
             const fields = {
                 mahasiswa: ['nim-field', 'student-extra-fields'],
                 dosen: ['nidn-field', 'no-telepon-field'],
-                koordinator_magang: ['nidn-field', 'no-telepon-field'],
+                koordinator_magang: ['coordinator-source-field'],
                 tendik: ['nip-field', 'no-telepon-field'],
             };
 
             const inputIds = ['nim', 'nidn', 'nip', 'program_studi', 'angkatan', 'no_telepon'];
 
+            const closeSourcePicker = () => {
+                sourcePickerMenu.hidden = true;
+                sourcePickerButton.setAttribute('aria-expanded', 'false');
+            };
+
+            const renderCoordinatorCandidates = () => {
+                const source = sourceType.value;
+                const keyword = sourceSearch.value.trim().toLocaleLowerCase('id');
+                const selectedOption = sourceIdentity.selectedOptions[0];
+                sourcePickerOptions.innerHTML = '';
+                let visibleCount = 0;
+
+                Array.from(sourceIdentity.options).forEach((option) => {
+                    if (!option.value || option.dataset.source !== source) return;
+                    if (!option.textContent.toLocaleLowerCase('id').includes(keyword)) return;
+
+                    visibleCount++;
+                    const item = document.createElement('button');
+                    item.type = 'button';
+                    item.setAttribute('role', 'option');
+                    item.setAttribute('aria-selected', String(option.value === sourceIdentity.value));
+                    item.className = 'block w-full rounded-lg px-3 py-2.5 text-left text-sm text-gray-700 transition hover:bg-blue-50 hover:text-blue-700 aria-selected:bg-blue-50 aria-selected:text-blue-700';
+                    item.textContent = option.textContent.trim();
+                    item.addEventListener('click', () => {
+                        sourceIdentity.value = option.value;
+                        sourcePickerLabel.textContent = option.textContent.trim();
+                        sourcePickerLabel.classList.remove('text-gray-400');
+                        closeSourcePicker();
+                        sourceSearch.value = '';
+                    });
+                    sourcePickerOptions.appendChild(item);
+                });
+
+                sourceSearchEmpty.hidden = visibleCount !== 0;
+            };
+
+
+            const updateCoordinatorSource = () => {
+                const source = sourceType.value;
+                const isCoordinator = roleSelect.value === 'koordinator_magang';
+                const isExisting = isCoordinator && ['dosen', 'tendik'].includes(source);
+                const isManual = isCoordinator && source === 'manual';
+
+                document.getElementById('coordinator-existing-field').hidden = !isExisting;
+                document.getElementById('coordinator-identity-type-field').hidden = !isManual;
+                nameField.hidden = isExisting;
+                emailField.hidden = isExisting;
+                nameInput.required = !isExisting;
+                emailInput.required = !isExisting;
+
+                if (isExisting && sourceIdentity.selectedOptions[0]?.dataset.source !== source) {
+                    sourceIdentity.value = '';
+                    sourcePickerLabel.textContent = 'Pilih akun terdaftar';
+                    sourcePickerLabel.classList.add('text-gray-400');
+                }
+                renderCoordinatorCandidates();
+
+                document.getElementById('nidn-field').hidden = !(
+                    (isCoordinator && isManual && identityType.value === 'nidn') ||
+                    roleSelect.value === 'dosen'
+                );
+                document.getElementById('nip-field').hidden = !(
+                    (isCoordinator && isManual && identityType.value === 'nip') ||
+                    roleSelect.value === 'tendik'
+                );
+                document.getElementById('no-telepon-field').hidden =
+                    !['dosen', 'tendik'].includes(roleSelect.value);
+            };
+
             const updateRoleFields = () => {
                 const selectedRole = roleSelect.value;
                 const visibleIds = fields[selectedRole] || [];
 
-                ['nim-field', 'nidn-field', 'nip-field', 'student-extra-fields', 'no-telepon-field'].forEach((fieldId) => {
+                ['nim-field', 'nidn-field', 'nip-field', 'student-extra-fields',
+                 'no-telepon-field', 'coordinator-source-field'].forEach((fieldId) => {
                     const field = document.getElementById(fieldId);
                     if (field) field.hidden = !visibleIds.includes(fieldId);
                 });
@@ -252,24 +386,53 @@ $currentRole = (string) ($form['role'] ?? '');
                 inputIds.forEach((inputId) => {
                     const input = document.getElementById(inputId);
                     if (!input) return;
-
-                    const isRequired = selectedRole === 'mahasiswa' ?
-                        ['nim', 'program_studi', 'angkatan'].includes(inputId) :
-                        selectedRole === 'dosen' || selectedRole === 'koordinator_magang' ?
-                        inputId === 'nidn' :
-                        selectedRole === 'tendik' ?
-                        ['nip', 'no_telepon'].includes(inputId) :
-                        false;
-
-                    const isStaffPhone = ['dosen', 'koordinator_magang', 'tendik'].includes(selectedRole) && inputId === 'no_telepon';
-
-                    const isRelevant = isRequired || isStaffPhone;
-                    input.required = isRequired || isStaffPhone;
-                    input.disabled = !isRelevant;
+                    const isRequired = selectedRole === 'mahasiswa'
+                        ? ['nim', 'program_studi', 'angkatan'].includes(inputId)
+                        : selectedRole === 'dosen'
+                            ? inputId === 'nidn' || inputId === 'no_telepon'
+                            : selectedRole === 'tendik'
+                                ? inputId === 'nip' || inputId === 'no_telepon'
+                                : selectedRole === 'koordinator_magang'
+                                    ? (sourceType.value === 'manual' &&
+                                        ((identityType.value === 'nidn' && inputId === 'nidn') ||
+                                         (identityType.value === 'nip' && inputId === 'nip')))
+                                    : false;
+                    input.required = isRequired;
+                    input.disabled = !isRequired;
                 });
+
+                const isCoordinator = selectedRole === 'koordinator_magang';
+                sourceType.disabled = !isCoordinator;
+                identityType.disabled = !(isCoordinator && sourceType.value === 'manual');
+                sourceIdentity.disabled = !(isCoordinator && ['dosen', 'tendik'].includes(sourceType.value));
+                updateCoordinatorSource();
             };
 
             roleSelect.addEventListener('change', updateRoleFields);
+            sourceType.addEventListener('change', updateRoleFields);
+            identityType.addEventListener('change', updateRoleFields);
+            sourcePickerButton.addEventListener('click', () => {
+                const willOpen = sourcePickerMenu.hidden;
+                sourcePickerMenu.hidden = !willOpen;
+                sourcePickerButton.setAttribute('aria-expanded', String(willOpen));
+                if (willOpen) {
+                    sourceSearch.value = '';
+                    renderCoordinatorCandidates();
+                    sourceSearch.focus();
+                }
+            });
+            sourceSearch.addEventListener('input', renderCoordinatorCandidates);
+            sourceType.addEventListener('change', () => {
+                sourceSearch.value = '';
+                sourceIdentity.value = '';
+                sourcePickerLabel.textContent = 'Pilih akun terdaftar';
+                sourcePickerLabel.classList.add('text-gray-400');
+                closeSourcePicker();
+                renderCoordinatorCandidates();
+            });
+            document.addEventListener('click', (event) => {
+                if (!document.getElementById('source-picker').contains(event.target)) closeSourcePicker();
+            });
             updateRoleFields();
         })();
     </script>

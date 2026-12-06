@@ -30,44 +30,59 @@ class User
         string $identity,
         string $requestedRole
     ): ?array {
-
         $identity = trim($identity);
-        if ($identity === '') {
-
+        if ($identity === '' || !in_array($requestedRole, self::allowedRoles(), true)) {
             return null;
         }
 
-        if (!in_array($requestedRole, self::allowedRoles(), true)) {
-
-            return null;
-        }
-
-        if ($requestedRole === 'mahasiswa') {
-
-            $table = 'profil_mahasiswa';
-
-            $identityColumn = 'nim';
-        } elseif (in_array($requestedRole, ['dosen', 'koordinator_magang'], true)) {
-
-            $table = 'profil_dosen';
-
-            $identityColumn = 'nidn';
-        } elseif ($requestedRole === 'tendik') {
-
-            $table = 'profil_tendik';
-
-            $identityColumn = 'nip';
-        } elseif ($requestedRole === 'mitra') {
-            return null;
+        // Koordinator menggunakan users.login_id agar dapat masuk dengan
+        // NIDN (asal Dosen/manual) maupun NIP (asal Tendik).
+        if ($requestedRole === 'koordinator_magang') {
+            $sql = "
+                SELECT
+                    u.id,
+                    u.login_id,
+                    u.name,
+                    u.password,
+                    u.role,
+                    u.is_active,
+                    NULL AS foto_path,
+                    EXISTS (
+                        SELECT 1 FROM profil_dosen pd WHERE pd.user_id = u.id
+                    ) AS has_dosen_profile
+                FROM users u
+                WHERE u.login_id = :identity
+                  AND u.is_active = TRUE
+                  AND (
+                      u.role = :requested_role
+                      OR EXISTS (
+                          SELECT 1
+                          FROM user_roles ur
+                          WHERE ur.user_id = u.id
+                            AND ur.role = :assigned_role
+                      )
+                  )
+                LIMIT 1
+            ";
         } else {
-            return null;
-        }
-        // Kolom foto hanya tersedia pada profil_mahasiswa
-        $fotoSelect = ($requestedRole === 'mahasiswa')
-            ? 'p.foto_path'
-            : 'NULL';
+            if ($requestedRole === 'mahasiswa') {
+                $table = 'profil_mahasiswa';
+                $identityColumn = 'nim';
+                $fotoSelect = 'p.foto_path';
+            } elseif ($requestedRole === 'dosen') {
+                $table = 'profil_dosen';
+                $identityColumn = 'nidn';
+                $fotoSelect = 'NULL';
+            } elseif ($requestedRole === 'tendik') {
+                $table = 'profil_tendik';
+                $identityColumn = 'nip';
+                $fotoSelect = 'NULL';
+            } else {
+                // Role mitra menggunakan mekanisme autentikasi tersendiri.
+                return null;
+            }
 
-        $sql = "
+            $sql = "
                 SELECT
                     u.id,
                     u.login_id,
@@ -76,39 +91,43 @@ class User
                     u.role,
                     u.is_active,
                     {$fotoSelect} AS foto_path,
-                    TRUE AS has_dosen_profile
+                    EXISTS (
+                        SELECT 1 FROM profil_dosen pd WHERE pd.user_id = u.id
+                    ) AS has_dosen_profile
                 FROM {$table} p
                 INNER JOIN users u ON u.id = p.user_id
                 WHERE p.{$identityColumn} = :identity
-                AND u.is_active = TRUE
-                AND (
-                    u.role = :requested_role
-                    OR EXISTS (
-                        SELECT 1
-                        FROM user_roles ur
-                        WHERE ur.user_id = u.id
+                  AND u.is_active = TRUE
+                  AND (
+                      u.role = :requested_role
+                      OR EXISTS (
+                          SELECT 1
+                          FROM user_roles ur
+                          WHERE ur.user_id = u.id
                             AND ur.role = :assigned_role
-                    )
-                )
+                      )
+                  )
                 LIMIT 1
             ";
-        $stmt = $this->db->prepare($sql);
+        }
 
+        $stmt = $this->db->prepare($sql);
         $stmt->execute([
-            'identity'       => $identity,
+            'identity' => $identity,
             'requested_role' => $requestedRole,
-            'assigned_role'  => $requestedRole,
+            'assigned_role' => $requestedRole,
         ]);
+
         $user = $stmt->fetch(PDO::FETCH_ASSOC);
         if (!$user) {
             return null;
         }
-        // Role dikembalikan sesuai data sebenarnya; tidak ada role tambahan otomatis.
+
         $user['roles'] = $this->getRolesForUser(
             (int) $user['id'],
             (string) $user['role']
-
         );
+
         return $user;
     }
 
@@ -594,7 +613,6 @@ class User
 
     public function createManaged(array $data, int $actorId): int
     {
-
         $name = trim((string) ($data['name'] ?? ''));
         $email = trim((string) ($data['email'] ?? ''));
         $role = trim((string) ($data['role'] ?? ''));
@@ -604,69 +622,151 @@ class User
         $programStudi = $role === 'mahasiswa'
             ? trim((string) ($data['program_studi'] ?? ''))
             : '';
-
         $angkatan = $role === 'mahasiswa'
             ? trim((string) ($data['angkatan'] ?? ''))
             : '';
         $noTelepon = trim((string) ($data['no_telepon'] ?? ''));
-        if (!in_array($role, self::managedCreationRoles(), true)) {
 
+        if (!in_array($role, self::managedCreationRoles(), true)) {
             throw new InvalidArgumentException('Hak akses pengguna tidak valid.');
         }
 
+        /*
+         * Koordinator memiliki tiga sumber:
+         * - dosen: menambahkan role pada akun Dosen yang sudah ada.
+         * - tendik: menambahkan role pada akun Tendik yang sudah ada.
+         * - manual: membuat akun baru tanpa profil Dosen/Tendik.
+         */
+        $coordinatorSource = $role === 'koordinator_magang'
+            ? trim((string) ($data['source_type'] ?? 'manual'))
+            : '';
 
-        if ($role === 'mahasiswa') {
+        if ($role === 'koordinator_magang') {
+            if (!in_array($coordinatorSource, ['dosen', 'tendik', 'manual'], true)) {
+                throw new InvalidArgumentException('Sumber akun Koordinator Magang tidak valid.');
+            }
 
+            $identityType = $coordinatorSource === 'tendik'
+                ? 'nip'
+                : trim((string) ($data['identity_type'] ?? 'nidn'));
+
+            if ($coordinatorSource === 'manual' && !in_array($identityType, ['nidn', 'nip'], true)) {
+                throw new InvalidArgumentException('Jenis identitas Koordinator Magang tidak valid.');
+            }
+
+            if ($coordinatorSource === 'dosen') {
+                $identityType = 'nidn';
+            } elseif ($coordinatorSource === 'tendik') {
+                $identityType = 'nip';
+            }
+
+            $identity = $identityType === 'nip' ? $nip : $nidn;
+            if (!preg_match('/^[A-Za-z0-9.-]{3,30}$/', $identity)) {
+                throw new InvalidArgumentException(
+                    ($identityType === 'nip' ? 'NIP' : 'NIDN') . ' wajib diisi dan harus valid.'
+                );
+            }
+
+            if ($coordinatorSource !== 'manual') {
+                $profileTable = $coordinatorSource === 'dosen'
+                    ? 'profil_dosen'
+                    : 'profil_tendik';
+                $requiredRole = $coordinatorSource;
+
+                $this->db->beginTransaction();
+                try {
+                    $findAccount = $this->db->prepare(
+                        "SELECT u.id, u.role
+                         FROM users u
+                         INNER JOIN {$profileTable} p ON p.user_id = u.id
+                         WHERE p.{$identityType} = :identity
+                           AND u.is_active = TRUE
+                         LIMIT 1
+                         FOR UPDATE OF u"
+                    );
+                    $findAccount->execute(['identity' => $identity]);
+                    $existingUser = $findAccount->fetch(PDO::FETCH_ASSOC);
+
+                    if (!$existingUser) {
+                        throw new InvalidArgumentException(
+                            'Akun ' . strtoupper($requiredRole) . ' dengan identitas tersebut tidak ditemukan atau tidak aktif.'
+                        );
+                    }
+
+                    $existingRoles = $this->getRolesForUser(
+                        (int) $existingUser['id'],
+                        (string) $existingUser['role']
+                    );
+
+                    if (!in_array($requiredRole, $existingRoles, true)) {
+                        throw new InvalidArgumentException(
+                            'Akun yang dipilih tidak memiliki role ' . strtoupper($requiredRole) . '.'
+                        );
+                    }
+
+                    if (!$this->hasUserRolesTable()) {
+                        throw new RuntimeException(
+                            'Skema multi-role belum tersedia. Terapkan migration 030 sebelum menambahkan role Koordinator Magang.'
+                        );
+                    }
+
+                    $this->assignAdditionalRole(
+                        (int) $existingUser['id'],
+                        'koordinator_magang',
+                        $actorId
+                    );
+
+                    $this->db->commit();
+                    return (int) $existingUser['id'];
+                } catch (Throwable $exception) {
+                    if ($this->db->inTransaction()) {
+                        $this->db->rollBack();
+                    }
+                    throw $exception;
+                }
+            }
+
+            // Sumber manual: lanjut membuat akun baru, tanpa membuat profil.
+        } elseif ($role === 'mahasiswa') {
             $identity = $nim;
 
             if (!preg_match('/^[A-Za-z0-9.-]{3,30}$/', $nim)) {
-
                 throw new InvalidArgumentException('NIM wajib diisi dan harus valid.');
             }
-
             if ($programStudi === '' || mb_strlen($programStudi) > 150) {
-
                 throw new InvalidArgumentException('Program studi wajib diisi.');
             }
-
             if ($angkatan === '' || !ctype_digit($angkatan) || (int) $angkatan < 2000 || (int) $angkatan > 2100) {
-
                 throw new InvalidArgumentException('Angkatan tidak valid.');
             }
-        } elseif (in_array($role, ['dosen', 'koordinator_magang'], true)) {
-
+        } elseif ($role === 'dosen') {
             $identity = $nidn;
-
             if (!preg_match('/^[A-Za-z0-9.-]{3,30}$/', $nidn)) {
-
                 throw new InvalidArgumentException('NIDN wajib diisi dan harus valid.');
             }
         } else {
-
             $identity = $nip;
-
             if (!preg_match('/^[A-Za-z0-9.-]{3,30}$/', $nip)) {
-
                 throw new InvalidArgumentException('NIP wajib diisi dan harus valid.');
             }
         }
 
-        if (in_array($role, ['dosen', 'koordinator_magang', 'tendik'], true)) {
-
+        // Nomor telepon tetap wajib untuk Dosen dan Tendik.
+        // Koordinator manual tidak memiliki profil Dosen/Tendik.
+        if (in_array($role, ['dosen', 'tendik'], true)) {
             $digits = preg_replace('/\D+/', '', $noTelepon);
-
             if ($noTelepon === '' || $digits === null || strlen($digits) < 8 || strlen($digits) > 15) {
-
                 throw new InvalidArgumentException('Nomor telepon wajib diisi dan harus valid (8–15 digit).');
             }
         }
 
+        if ($name === '' || mb_strlen($name) > 150) {
+            throw new InvalidArgumentException('Nama pengguna wajib diisi dan maksimal 150 karakter.');
+        }
+
         // Password awal otomatis sama dengan identitas login dan selalu di-hash.
-
         $passwordHash = password_hash($identity, PASSWORD_DEFAULT);
-
         if ($passwordHash === false) {
-
             throw new RuntimeException('Gagal membuat password awal pengguna.');
         }
 
@@ -677,7 +777,6 @@ class User
                  VALUES (:login_id, :name, :password, :role)
                  RETURNING id'
             );
-
             $insert->execute([
                 'login_id' => $identity,
                 'name' => $name,
@@ -692,7 +791,6 @@ class User
                     'INSERT INTO user_roles (user_id, role, ditetapkan_oleh)
                      VALUES (:user_id, :role, :actor_id)'
                 );
-
                 $roleInsert->execute([
                     'user_id' => $userId,
                     'role' => $role,
@@ -707,7 +805,6 @@ class User
                      VALUES
                         (:user_id, :nim, :email, :program_studi, :angkatan)'
                 );
-
                 $profile->execute([
                     'user_id' => $userId,
                     'nim' => $nim,
@@ -715,39 +812,35 @@ class User
                     'program_studi' => $programStudi,
                     'angkatan' => (int) $angkatan,
                 ]);
-            } elseif (in_array($role, ['dosen', 'koordinator_magang'], true)) {
+            } elseif ($role === 'dosen') {
                 $profile = $this->db->prepare(
                     'INSERT INTO profil_dosen (user_id, nidn, email, no_telepon)
                      VALUES (:user_id, :nidn, :email, :no_telepon)'
                 );
-
                 $profile->execute([
                     'user_id' => $userId,
                     'nidn' => $nidn,
                     'email' => $email,
                     'no_telepon' => $noTelepon,
                 ]);
-            } else {
+            } elseif ($role === 'tendik') {
                 $profile = $this->db->prepare(
                     'INSERT INTO profil_tendik (user_id, nip, email, no_telepon)
                      VALUES (:user_id, :nip, :email, :no_telepon)'
                 );
-
                 $profile->execute([
                     'user_id' => $userId,
                     'nip' => $nip,
                     'email' => $email,
                     'no_telepon' => $noTelepon,
-
                 ]);
             }
+            // Koordinator manual sengaja tidak memiliki profil Dosen/Tendik.
 
             $this->db->commit();
-
             return $userId;
         } catch (Throwable $exception) {
             if ($this->db->inTransaction()) {
-
                 $this->db->rollBack();
             }
             throw $exception;
@@ -859,6 +952,35 @@ class User
 
             throw new InvalidArgumentException('User tidak ditemukan.');
         }
+    }
+
+    private function assignAdditionalRole(int $userId, string $role, int $actorId): void
+    {
+        if (!in_array($role, self::allowedRoles(), true)) {
+            throw new InvalidArgumentException('Role tambahan tidak valid.');
+        }
+
+        if (!$this->hasUserRolesTable()) {
+            throw new RuntimeException('Tabel user_roles belum tersedia.');
+        }
+
+        $statement = $this->db->prepare(
+            'INSERT INTO user_roles (user_id, role, ditetapkan_oleh)
+             SELECT :user_id, :role, :actor_id
+             WHERE NOT EXISTS (
+                 SELECT 1
+                 FROM user_roles
+                 WHERE user_id = :check_user_id
+                   AND role = :check_role
+             )'
+        );
+        $statement->execute([
+            'user_id' => $userId,
+            'role' => $role,
+            'actor_id' => $actorId,
+            'check_user_id' => $userId,
+            'check_role' => $role,
+        ]);
     }
 
     private function replaceRoles(int $userId, array $roles, int $actorId): void

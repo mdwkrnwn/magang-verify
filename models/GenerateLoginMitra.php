@@ -9,6 +9,10 @@ class GenerateLoginMitra
     {
         global $pdo;
 
+        if (!$pdo instanceof PDO) {
+            throw new RuntimeException('Koneksi database tidak tersedia.');
+        }
+
         $this->pdo = $pdo;
 
         $key = getenv('MITRA_LINK_ENCRYPTION_KEY');
@@ -19,7 +23,12 @@ class GenerateLoginMitra
             );
         }
 
-        $this->encryptionKey = hex2bin($key);
+        $binaryKey = hex2bin($key);
+        if ($binaryKey === false || strlen($binaryKey) !== 32) {
+            throw new RuntimeException('Kunci enkripsi Mitra tidak valid.');
+        }
+
+        $this->encryptionKey = $binaryKey;
     }
 
     /**
@@ -150,9 +159,20 @@ class GenerateLoginMitra
             $stmt->execute([
                 ':id' => $mitraId
             ]);
+            
+            if ($stmt->errorCode() !== '00000') {
+                throw new RuntimeException(
+                    'Gagal menjalankan SELECT mitra: ' .
+                    json_encode($stmt->errorInfo())
+                );
+            }
+            
+            $mitra = $stmt->fetch(PDO::FETCH_ASSOC);
 
-            if (!$stmt->fetch()) {
-                throw new RuntimeException('Mitra tidak ditemukan atau tidak aktif.');
+            if (!$mitra) {
+                throw new RuntimeException(
+                    "Mitra ID {$mitraId} tidak ditemukan atau tidak aktif."
+                );
             }
 
             // Cabut semua link sebelumnya yang masih aktif
@@ -160,13 +180,13 @@ class GenerateLoginMitra
                 UPDATE mitra_access_tokens
                 SET revoked_at = CURRENT_TIMESTAMP
                 WHERE mitra_id = :mitra_id
-                  AND revoked_at IS NULL
+                AND revoked_at IS NULL
             ");
 
             $stmt->execute([
                 ':mitra_id' => $mitraId
             ]);
-
+            
             // Buat link permanen baru
             $stmt = $this->pdo->prepare("
                 INSERT INTO mitra_access_tokens (
@@ -215,6 +235,7 @@ class GenerateLoginMitra
             FROM mitra_access_tokens
             WHERE mitra_id = :mitra_id
               AND revoked_at IS NULL
+              AND (expires_at IS NULL OR expires_at > CURRENT_TIMESTAMP)
             ORDER BY created_at DESC, id DESC
             LIMIT 1
         ");
@@ -267,7 +288,7 @@ class GenerateLoginMitra
             ':id' => $mitraId
         ]);
 
-        return (bool) $stmt->fetchColumn();
+        return in_array($stmt->fetchColumn(), [true, 1, '1', 't', 'true'], true);
     }
 
     /**
@@ -276,6 +297,10 @@ class GenerateLoginMitra
      */
     public function validateToken(string $token): ?array
     {
+        if ($token === '') {
+            return null;
+        }
+
         $tokenHash = hash('sha256', $token);
 
         $stmt = $this->pdo->prepare("
