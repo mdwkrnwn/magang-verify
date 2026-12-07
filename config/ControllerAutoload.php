@@ -147,8 +147,6 @@ $controllerMap = [
 
     'TendikVerifikasiDokumenController' =>
     $controllerPath . '/dashboard/tendik/VerifikasiDokumenController.php',
-    'TendikVerifikasiLaporanController' =>
-    $controllerPath . '/dashboard/tendik/TendikVerifikasiLaporanController.php',
 
     'TendikPenetapanDosenController' =>
     $controllerPath . '/dashboard/tendik/PenetapanDosenController.php',
@@ -174,6 +172,9 @@ $controllerMap = [
     'KoordinatorPenetapanDosenController' =>
     $controllerPath . '/dashboard/koordinatorMagang/PenetapanDosenController.php',
 
+    'KoordinatorVerifikasiLaporanController' =>
+    $controllerPath . '/dashboard/koordinatorMagang/KoordinatorVerifikasiLaporanController.php',
+    
     'KoordinatorMitraController' =>
     $controllerPath . '/dashboard/koordinatorMagang/KoordinatorMitraController.php',
 

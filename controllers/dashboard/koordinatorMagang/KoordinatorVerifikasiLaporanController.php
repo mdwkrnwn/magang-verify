@@ -1,7 +1,5 @@
 
 <?php
-
-
 require_once __DIR__ . '/../../../config/app.php';
 require_once __DIR__ . '/../../../config/database.php';
 require_once __DIR__ . '/../../../function/Helpers.php';
@@ -10,21 +8,19 @@ require_once __DIR__ . '/../../../middleware/AuthMiddleware.php';
 require_once __DIR__ . '/../../../models/LaporanMagang.php';
 require_once __DIR__ . '/../../../models/PemeriksaanLaporan.php';
 
-class TendikVerifikasiLaporanController
+class KoordinatorVerifikasiLaporanController
 {
     /**
-     * Antrean laporan.
+     * Antrean laporan yang sudah diperiksa Dosen Pembimbing.
      */
     public function index($params = []): void
     {
-        AuthMiddleware::handle('tendik');
-
-        $userId = (int) ($_SESSION['user']['id'] ?? 0);
+        AuthMiddleware::handle('koordinator_magang');
 
         $laporanModel = new LaporanMagang();
-        $items = $laporanModel->getQueueForTendik($userId);
+        $items = $laporanModel->getQueueForKoordinator();
 
-        require __DIR__ . '/../../../pages/dashboard/tendik/verifikasi-laporan/index.php';
+        require __DIR__ . '/../../../pages/dashboard/koordinatorMagang/verifikasi-laporan/index.php';
     }
 
     /**
@@ -32,7 +28,7 @@ class TendikVerifikasiLaporanController
      */
     public function detail($params = []): void
     {
-        AuthMiddleware::handle('tendik');
+        AuthMiddleware::handle('koordinator_magang');
 
         $laporanId = (int) ($params['id'] ?? 0);
 
@@ -42,7 +38,7 @@ class TendikVerifikasiLaporanController
         }
 
         $laporanModel = new LaporanMagang();
-        $laporan = $laporanModel->getDetailForTendik($laporanId);
+        $laporan = $laporanModel->getDetailForKoordinator($laporanId);
 
         if (!$laporan) {
             http_response_code(404);
@@ -53,7 +49,7 @@ class TendikVerifikasiLaporanController
         $base = url('/');
         $active = 'verifikasi-laporan';
 
-        require __DIR__ . '/../../../pages/dashboard/tendik/verifikasi-laporan/detail.php';
+        require __DIR__ . '/../../../pages/dashboard/koordinatorMagang/verifikasi-laporan/detail.php';
     }
 
     /**
@@ -61,7 +57,7 @@ class TendikVerifikasiLaporanController
      */
     public function previewFile($params = []): void
     {
-        AuthMiddleware::handle('tendik');
+        AuthMiddleware::handle('koordinator_magang');
 
         $laporanId = (int) ($params['id'] ?? 0);
 
@@ -71,7 +67,7 @@ class TendikVerifikasiLaporanController
         }
 
         $laporanModel = new LaporanMagang();
-        $laporan = $laporanModel->getDetailForTendik($laporanId);
+        $laporan = $laporanModel->getDetailForKoordinator($laporanId);
 
         if (!$laporan || empty($laporan['file_path'])) {
             http_response_code(404);
@@ -135,11 +131,11 @@ class TendikVerifikasiLaporanController
     }
 
     /**
-     * Menyimpan keputusan pemeriksaan Tendik.
+     * Menyimpan keputusan pemeriksaan Koordinator Magang.
      */
     public function prosesVerifikasi($params = []): void
     {
-        AuthMiddleware::handle('tendik');
+        AuthMiddleware::handle('koordinator_magang');
 
         if (($_SERVER['REQUEST_METHOD'] ?? 'GET') !== 'POST') {
             http_response_code(405);
@@ -159,7 +155,7 @@ class TendikVerifikasiLaporanController
         $catatan = trim((string) ($_POST['catatan'] ?? ''));
 
         $detailUrl = url(
-            '/dashboard/tendik/verifikasi/laporan/detail/' . $laporanId
+            '/dashboard/koordinator-magang/verifikasi-laporan/detail/' . $laporanId
         );
 
         if ($userId < 1 || $laporanId < 1) {
@@ -205,8 +201,8 @@ class TendikVerifikasiLaporanController
         try {
             $pdo->beginTransaction();
 
-            // Pastikan laporan masih berada dalam antrean Tendik.
-            $laporan = $laporanModel->getDetailForTendik($laporanId);
+            // Pastikan laporan masih berada dalam antrean Koordinator.
+            $laporan = $laporanModel->getDetailForKoordinator($laporanId);
 
             if (!$laporan) {
                 throw new RuntimeException(
@@ -214,29 +210,37 @@ class TendikVerifikasiLaporanController
                 );
             }
 
-            // Ambil pemeriksaan Tendik terbaru.
+            // Ambil pemeriksaan Koordinator terbaru.
             $pemeriksaan = $pemeriksaanModel->getLatestByStage(
                 $laporanId,
-                PemeriksaanLaporan::TENDIK
+                PemeriksaanLaporan::KOORDINATOR
             );
 
-            // Buat pemeriksaan baru jika belum ada,
-            // sudah selesai, atau masih dimiliki pemeriksa lain.
             if (
-                !$pemeriksaan
-                || $pemeriksaan['status'] !== PemeriksaanLaporan::MENUNGGU
-                || (int) $pemeriksaan['pemeriksa_id'] !== $userId
+                $pemeriksaan
+                && $pemeriksaan['status'] === PemeriksaanLaporan::MENUNGGU
             ) {
+                // Pemeriksaan pending tidak boleh diduplikasi.
+                // Hanya pemeriksa yang memiliki pemeriksaan tersebut
+                // yang dapat menyelesaikannya.
+                if ((int) $pemeriksaan['pemeriksa_id'] !== $userId) {
+                    throw new RuntimeException(
+                        'Laporan sedang diperiksa oleh Koordinator lain.'
+                    );
+                }
+
+                $pemeriksaanId = (int) $pemeriksaan['id'];
+            } else {
+                // Buat pemeriksaan baru jika belum ada
+                // atau pemeriksaan sebelumnya sudah selesai.
                 $pemeriksaanId = $pemeriksaanModel->createPending(
                     $laporanId,
                     $userId,
-                    PemeriksaanLaporan::TENDIK
+                    PemeriksaanLaporan::KOORDINATOR
                 );
-            } else {
-                $pemeriksaanId = (int) $pemeriksaan['id'];
             }
 
-            // Simpan keputusan Tendik.
+            // Simpan keputusan Koordinator.
             $berhasil = $pemeriksaanModel->decide(
                 $pemeriksaanId,
                 $userId,
@@ -257,7 +261,7 @@ class TendikVerifikasiLaporanController
                 'ditolak' => LaporanMagang::REJECTED,
             };
 
-            $berhasilUpdate = $laporanModel->updateStatusByTendik(
+            $berhasilUpdate = $laporanModel->updateStatusByKoordinator(
                 $laporanId,
                 $statusLaporan
             );
@@ -271,12 +275,12 @@ class TendikVerifikasiLaporanController
             $pdo->commit();
 
             $_SESSION['flash_success'] = match ($keputusan) {
-                'diterima' => 'Laporan berhasil diverifikasi.',
+                'diterima' => 'Laporan berhasil diverifikasi oleh Koordinator Magang.',
                 'revisi' => 'Laporan dikembalikan kepada mahasiswa untuk diperbaiki.',
                 'ditolak' => 'Laporan berhasil ditolak.',
             };
 
-            header('Location: ' . url('/dashboard/tendik/verifikasi/laporan'));
+            header('Location: ' . url('/dashboard/koordinator-magang/verifikasi-laporan'));
             exit;
 
         } catch (Throwable $e) {
@@ -285,7 +289,7 @@ class TendikVerifikasiLaporanController
             }
 
             error_log(
-                'Gagal memproses verifikasi laporan Tendik: '
+                'Gagal memproses verifikasi laporan Koordinator Magang: '
                 . $e->getMessage()
             );
 

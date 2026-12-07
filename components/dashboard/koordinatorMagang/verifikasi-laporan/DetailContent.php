@@ -17,7 +17,7 @@ $namaJenis = match ($laporan['jenis_laporan']) {
 $status = $laporan['status_laporan'] ?? 'diperiksa_dosen';
 
 $statusLabel = match ($status) {
-    'diperiksa_dosen' => 'Menunggu Verifikasi Tendik',
+    'diperiksa_dosen' => 'Menunggu Verifikasi Koordinator',
     'perlu_revisi' => 'Perlu Revisi',
     'terverifikasi' => 'Terverifikasi',
     'ditolak' => 'Ditolak',
@@ -33,13 +33,13 @@ $statusStyle = match ($status) {
 };
 
 $previewUrl = url(
-    '/dashboard/tendik/verifikasi/laporan/berkas/' . $laporanId
+    '/dashboard/koordinator-magang/verifikasi-laporan/berkas/' . $laporanId
 );
 
-$detailUrl = url('/dashboard/tendik/verifikasi/laporan');
+$detailUrl = url('/dashboard/koordinator-magang/verifikasi-laporan');
 ?>
 
-<main class="min-h-screen bg-slate-50 pt-20 lg:ml-64">
+<main class="min-h-screen pt-20 bg-slate-50 lg:ml-64">
 
     <div class="mx-auto max-w-[1600px] px-4 py-6 sm:px-6 sm:py-8 lg:px-8">
 
@@ -48,8 +48,8 @@ $detailUrl = url('/dashboard/tendik/verifikasi/laporan');
 
             <a
                 href="<?= $e($detailUrl) ?>"
-                class="mb-4 inline-flex items-center gap-2 text-sm text-slate-500 hover:text-blue-600">
-                <svg class="h-4 w-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                class="inline-flex items-center gap-2 mb-4 text-sm text-slate-500 hover:text-blue-600">
+                <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                     <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
                         d="M15 19l-7-7 7-7"/>
                 </svg>
@@ -86,11 +86,11 @@ $detailUrl = url('/dashboard/tendik/verifikasi/laporan');
             <div class="space-y-6 xl:col-span-1">
 
                 <!-- Student -->
-                <section class="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
+                <section class="p-5 bg-white border shadow-sm rounded-2xl border-slate-200">
 
-                    <div class="mb-5 flex items-center gap-3">
-                        <div class="flex h-11 w-11 items-center justify-center rounded-xl bg-blue-50 text-blue-600">
-                            <svg class="h-5 w-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <div class="flex items-center gap-3 mb-5">
+                        <div class="flex items-center justify-center text-blue-600 h-11 w-11 rounded-xl bg-blue-50">
+                            <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                                 <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8"
                                     d="M20 21v-2a4 4 0 00-4-4H8a4 4 0 00-4 4v2m8-10a4 4 0 100-8 4 4 0 000 8z"/>
                             </svg>
@@ -129,11 +129,11 @@ $detailUrl = url('/dashboard/tendik/verifikasi/laporan');
                 </section>
 
                 <!-- Internship -->
-                <section class="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
+                <section class="p-5 bg-white border shadow-sm rounded-2xl border-slate-200">
 
-                    <div class="mb-5 flex items-center gap-3">
-                        <div class="flex h-11 w-11 items-center justify-center rounded-xl bg-emerald-50 text-emerald-600">
-                            <svg class="h-5 w-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <div class="flex items-center gap-3 mb-5">
+                        <div class="flex items-center justify-center h-11 w-11 rounded-xl bg-emerald-50 text-emerald-600">
+                            <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                                 <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8"
                                     d="M3 21h18M5 21V7l8-4v18m6 0V11l-6-4M9 9v.01M9 12v.01M9 15v.01M9 18v.01M15 14v.01M15 17v.01"/>
                             </svg>
@@ -174,7 +174,7 @@ $detailUrl = url('/dashboard/tendik/verifikasi/laporan');
                 </section>
 
                 <!-- Report Information -->
-                <section class="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
+                <section class="p-5 bg-white border shadow-sm rounded-2xl border-slate-200">
 
                     <h2 class="mb-4 font-bold text-slate-800">
                         Informasi Laporan
@@ -225,9 +225,9 @@ $detailUrl = url('/dashboard/tendik/verifikasi/laporan');
             </div>
 
             <!-- PDF Preview -->
-            <section class="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm xl:col-span-2">
+            <section class="overflow-hidden bg-white border shadow-sm rounded-2xl border-slate-200 xl:col-span-2">
 
-                <div class="flex flex-col gap-3 border-b border-slate-200 px-5 py-4 sm:flex-row sm:items-center sm:justify-between">
+                <div class="flex flex-col gap-3 px-5 py-4 border-b border-slate-200 sm:flex-row sm:items-center sm:justify-between">
 
                     <div>
                         <h2 class="font-bold text-slate-800">
@@ -243,11 +243,11 @@ $detailUrl = url('/dashboard/tendik/verifikasi/laporan');
                         href="<?= $e($previewUrl) ?>"
                         target="_blank"
                         rel="noopener"
-                        class="inline-flex items-center justify-center gap-2 rounded-xl bg-blue-600 px-4 py-2 text-sm font-semibold text-white hover:bg-blue-700">
+                        class="inline-flex items-center justify-center gap-2 px-4 py-2 text-sm font-semibold text-white bg-blue-600 rounded-xl hover:bg-blue-700">
 
                         Buka PDF
 
-                        <svg class="h-4 w-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                             <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
                                 d="M14 3h7v7m-11 4L21 3M18 13v6a2 2 0 01-2 2H5a2 2 0 01-2-2V8a2 2 0 012-2h6"/>
                         </svg>
@@ -255,7 +255,7 @@ $detailUrl = url('/dashboard/tendik/verifikasi/laporan');
 
                 </div>
 
-                <div class="bg-slate-100 p-2">
+                <div class="p-2 bg-slate-100">
                     <iframe
                         src="<?= $e($previewUrl) ?>"
                         class="h-[650px] w-full rounded-lg bg-white lg:h-[850px]"
@@ -268,12 +268,12 @@ $detailUrl = url('/dashboard/tendik/verifikasi/laporan');
         </div>
 
         <!-- Verification Form -->
-        <section class="mt-6 rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
+        <section class="p-5 mt-6 bg-white border shadow-sm rounded-2xl border-slate-200">
 
-            <div class="mb-5 flex items-center gap-3">
+            <div class="flex items-center gap-3 mb-5">
 
-                <div class="flex h-11 w-11 items-center justify-center rounded-xl bg-amber-50 text-amber-600">
-                    <svg class="h-5 w-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <div class="flex items-center justify-center h-11 w-11 rounded-xl bg-amber-50 text-amber-600">
+                    <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                         <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8"
                             d="M9 12l2 2 4-4m5.5-3.5A9 9 0 1112 3"/>
                     </svg>
@@ -281,7 +281,7 @@ $detailUrl = url('/dashboard/tendik/verifikasi/laporan');
 
                 <div>
                     <h2 class="font-bold text-slate-800">
-                        Pemeriksaan Tendik
+                        Pemeriksaan Koordinator Magang
                     </h2>
 
                     <p class="text-xs text-slate-400">
@@ -292,14 +292,14 @@ $detailUrl = url('/dashboard/tendik/verifikasi/laporan');
             </div>
 
             <?php if (!empty($_SESSION['flash_error'])): ?>
-                <div class="mb-4 rounded-xl border border-rose-200 bg-rose-50 p-4 text-sm text-rose-700">
+                <div class="p-4 mb-4 text-sm border rounded-xl border-rose-200 bg-rose-50 text-rose-700">
                     <?= $e($_SESSION['flash_error']) ?>
                 </div>
                 <?php unset($_SESSION['flash_error']); ?>
             <?php endif; ?>
 
             <?php if (!empty($_SESSION['flash_success'])): ?>
-                <div class="mb-4 rounded-xl border border-emerald-200 bg-emerald-50 p-4 text-sm text-emerald-700">
+                <div class="p-4 mb-4 text-sm border rounded-xl border-emerald-200 bg-emerald-50 text-emerald-700">
                     <?= $e($_SESSION['flash_success']) ?>
                 </div>
                 <?php unset($_SESSION['flash_success']); ?>
@@ -309,7 +309,7 @@ $detailUrl = url('/dashboard/tendik/verifikasi/laporan');
 
                 <form
                     action="<?= $e(url(
-                        '/dashboard/tendik/verifikasi/laporan/detail/'
+                        '/dashboard/koordinator-magang/verifikasi-laporan/detail/'
                         . $laporanId
                         . '/proses'
                     )) ?>"
@@ -322,7 +322,7 @@ $detailUrl = url('/dashboard/tendik/verifikasi/laporan');
                         value="<?= $e(csrfToken()) ?>">
 
                     <div>
-                        <label class="mb-3 block text-sm font-semibold text-slate-700">
+                        <label class="block mb-3 text-sm font-semibold text-slate-700">
                             Pilih Keputusan
                         </label>
 
@@ -334,10 +334,10 @@ $detailUrl = url('/dashboard/tendik/verifikasi/laporan');
                                     type="radio"
                                     name="keputusan"
                                     value="diterima"
-                                    class="peer sr-only"
+                                    class="sr-only peer"
                                     required>
 
-                                <div class="h-full rounded-xl border-2 border-slate-200 p-4 transition hover:border-emerald-300 peer-checked:border-emerald-500 peer-checked:bg-emerald-50">
+                                <div class="h-full p-4 transition border-2 rounded-xl border-slate-200 hover:border-emerald-300 peer-checked:border-emerald-500 peer-checked:bg-emerald-50">
 
                                     <div class="font-semibold text-emerald-700">
                                         Setujui
@@ -356,9 +356,9 @@ $detailUrl = url('/dashboard/tendik/verifikasi/laporan');
                                     type="radio"
                                     name="keputusan"
                                     value="revisi"
-                                    class="peer sr-only">
+                                    class="sr-only peer">
 
-                                <div class="h-full rounded-xl border-2 border-slate-200 p-4 transition hover:border-amber-300 peer-checked:border-amber-500 peer-checked:bg-amber-50">
+                                <div class="h-full p-4 transition border-2 rounded-xl border-slate-200 hover:border-amber-300 peer-checked:border-amber-500 peer-checked:bg-amber-50">
 
                                     <div class="font-semibold text-amber-700">
                                         Minta Revisi
@@ -377,9 +377,9 @@ $detailUrl = url('/dashboard/tendik/verifikasi/laporan');
                                     type="radio"
                                     name="keputusan"
                                     value="ditolak"
-                                    class="peer sr-only">
+                                    class="sr-only peer">
 
-                                <div class="h-full rounded-xl border-2 border-slate-200 p-4 transition hover:border-rose-300 peer-checked:border-rose-500 peer-checked:bg-rose-50">
+                                <div class="h-full p-4 transition border-2 rounded-xl border-slate-200 hover:border-rose-300 peer-checked:border-rose-500 peer-checked:bg-rose-50">
 
                                     <div class="font-semibold text-rose-700">
                                         Tolak
@@ -398,7 +398,7 @@ $detailUrl = url('/dashboard/tendik/verifikasi/laporan');
                     <div>
                         <label
                             for="catatan"
-                            class="mb-2 block text-sm font-semibold text-slate-700">
+                            class="block mb-2 text-sm font-semibold text-slate-700">
                             Catatan Pemeriksaan
                         </label>
 
@@ -408,7 +408,7 @@ $detailUrl = url('/dashboard/tendik/verifikasi/laporan');
                             rows="5"
                             maxlength="5000"
                             placeholder="Tuliskan catatan pemeriksaan, kekurangan laporan, atau alasan penolakan..."
-                            class="w-full resize-y rounded-xl border border-slate-200 px-4 py-3 text-sm outline-none focus:border-blue-500 focus:ring-2 focus:ring-blue-500"></textarea>
+                            class="w-full px-4 py-3 text-sm border outline-none resize-y rounded-xl border-slate-200 focus:border-blue-500 focus:ring-2 focus:ring-blue-500"></textarea>
 
                         <p class="mt-2 text-xs text-slate-400">
                             Wajib diisi apabila memilih Minta Revisi atau Tolak.
@@ -419,14 +419,14 @@ $detailUrl = url('/dashboard/tendik/verifikasi/laporan');
 
                         <a
                             href="<?= $e($detailUrl) ?>"
-                            class="rounded-xl border border-slate-200 px-5 py-3 text-center text-sm font-semibold text-slate-600 hover:bg-slate-50">
+                            class="px-5 py-3 text-sm font-semibold text-center border rounded-xl border-slate-200 text-slate-600 hover:bg-slate-50">
                             Batal
                         </a>
 
                         <button
                             type="submit"
                             onclick="return confirm('Apakah kamu yakin dengan keputusan pemeriksaan ini?')"
-                            class="rounded-xl bg-blue-600 px-6 py-3 text-sm font-semibold text-white hover:bg-blue-700">
+                            class="px-6 py-3 text-sm font-semibold text-white bg-blue-600 rounded-xl hover:bg-blue-700">
                             Simpan Keputusan
                         </button>
 
@@ -436,13 +436,13 @@ $detailUrl = url('/dashboard/tendik/verifikasi/laporan');
 
             <?php else: ?>
 
-                <div class="rounded-xl border border-slate-200 bg-slate-50 p-4">
+                <div class="p-4 border rounded-xl border-slate-200 bg-slate-50">
                     <p class="text-sm font-semibold text-slate-700">
-                        Laporan sudah tidak menunggu verifikasi Tendik.
+                        Laporan sudah tidak menunggu verifikasi Koordinator Magang.
                     </p>
 
                     <?php if (!empty($laporan['catatan'])): ?>
-                        <p class="mt-3 whitespace-pre-line text-sm text-slate-600">
+                        <p class="mt-3 text-sm whitespace-pre-line text-slate-600">
                             <?= $e($laporan['catatan']) ?>
                         </p>
                     <?php endif; ?>

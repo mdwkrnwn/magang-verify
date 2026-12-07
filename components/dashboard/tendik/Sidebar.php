@@ -33,12 +33,6 @@ $menuItems = [
         'key'   => 'verifikasi-sertifikat',
         'icon'  => '<path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M9 12h6m-6 4h6M7 3h10a2 2 0 012 2v14a2 2 0 01-2 2H7a2 2 0 01-2-2V5a2 2 0 012-2z" />',
     ],
-    [
-        'label' => 'Verifikasi Laporan',
-        'url'   => '/dashboard/tendik/verifikasi/laporan',
-        'key'   => 'verifikasi-laporan',
-        'icon'  => '<path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h7l5 5v11a2 2 0 01-2 2ZM14 3v5h5" />',
-    ],
 ];
 ?>
 
@@ -50,23 +44,23 @@ $menuItems = [
            lg:translate-x-0">
 
     <!-- Logo -->
-    <div class="flex h-20 shrink-0 items-center border-b border-gray-100 px-7">
+    <div class="flex items-center h-20 border-b border-gray-100 shrink-0 px-7">
 
-        <div id="sidebar-logo" class="flex min-w-0 items-center gap-3">
+        <div id="sidebar-logo" class="flex items-center min-w-0 gap-3">
 
-            <div class="flex h-10 w-10 shrink-0 items-center justify-center overflow-hidden">
+            <div class="flex items-center justify-center w-10 h-10 overflow-hidden shrink-0">
                 <img
                     src="<?= url('/assets/images/icon.png') ?>"
                     alt="VerifyMagang"
-                    class="h-14 w-14 object-contain">
+                    class="object-contain h-14 w-14">
             </div>
 
-            <div class="sidebar-logo-text min-w-0">
-                <h1 class="whitespace-nowrap text-lg font-bold text-gray-900">
+            <div class="min-w-0 sidebar-logo-text">
+                <h1 class="text-lg font-bold text-gray-900 whitespace-nowrap">
                     VerifyMagang
                 </h1>
 
-                <p class="whitespace-nowrap text-xs text-gray-500">
+                <p class="text-xs text-gray-500 whitespace-nowrap">
                     <?= e($roleLabel) ?>
                 </p>
             </div>
@@ -77,12 +71,10 @@ $menuItems = [
 
     <!-- Navigation -->
     <nav
-        class="min-h-0 flex-1 overflow-x-hidden overflow-y-auto
-               overscroll-contain px-4 py-6">
+        class="flex-1 min-h-0 px-4 py-6 overflow-x-hidden overflow-y-auto overscroll-contain">
 
         <p
-            class="sidebar-section-label mb-3 whitespace-nowrap px-3
-                   text-xs font-semibold uppercase tracking-wider text-gray-400">
+            class="px-3 mb-3 text-xs font-semibold tracking-wider text-gray-400 uppercase sidebar-section-label whitespace-nowrap">
             Menu Utama
         </p>
 
@@ -106,7 +98,7 @@ $menuItems = [
            <?= $navClass ?>">
 
                     <svg
-                        class="h-5 w-5 shrink-0"
+                        class="w-5 h-5 shrink-0"
                         fill="none"
                         stroke="currentColor"
                         viewBox="0 0 24 24"
@@ -116,7 +108,7 @@ $menuItems = [
 
                     </svg>
 
-                    <span class="sidebar-label min-w-0 text-sm leading-5">
+                    <span class="min-w-0 text-sm leading-5 sidebar-label">
                         <?= e($item['label']) ?>
                     </span>
 

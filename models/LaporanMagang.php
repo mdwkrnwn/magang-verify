@@ -150,11 +150,11 @@ class LaporanMagang
      * Mengambil detail laporan sekaligus memastikan kepemilikan melalui user mahasiswa.
      */
     public function getById(int $laporanId, int $userId): ?array
-{
-    global $pdo;
+    {
+        global $pdo;
 
-    $stmt = $pdo->prepare(
-        "SELECT
+        $stmt = $pdo->prepare(
+            "SELECT
             lm.*,
             pm.tanggal_mulai,
             pm.tanggal_selesai,
@@ -208,15 +208,15 @@ class LaporanMagang
           AND prof.user_id = :user_id
 
         LIMIT 1"
-    );
+        );
 
-    $stmt->execute([
-        'laporan_id' => $laporanId,
-        'user_id' => $userId,
-    ]);
+        $stmt->execute([
+            'laporan_id' => $laporanId,
+            'user_id' => $userId,
+        ]);
 
-    return $stmt->fetch(PDO::FETCH_ASSOC) ?: null;
-}
+        return $stmt->fetch(PDO::FETCH_ASSOC) ?: null;
+    }
 
     /**
      * Mengambil template aktif berdasarkan jenis laporan.
@@ -471,7 +471,7 @@ class LaporanMagang
             if (isset($options['weekly_reports_by_week'][$mingguKe])) {
                 throw new RuntimeException(
                     'Laporan Minggu ke-' . $mingguKe
-                    . ' sudah dibuat. Gunakan halaman detail laporan untuk mengunggah revisi.'
+                        . ' sudah dibuat. Gunakan halaman detail laporan untuk mengunggah revisi.'
                 );
             }
 
@@ -520,8 +520,8 @@ class LaporanMagang
 
             throw new RuntimeException(
                 'Laporan akhir belum dapat dibuat karena '
-                . ($incomplete !== [] ? implode(' dan ', $incomplete) : 'seluruh laporan mingguan belum selesai')
-                . '.'
+                    . ($incomplete !== [] ? implode(' dan ', $incomplete) : 'seluruh laporan mingguan belum selesai')
+                    . '.'
             );
         }
     }
@@ -600,7 +600,7 @@ class LaporanMagang
     }
 
 
-    public function getQueueForTendik(int $userId): array
+    public function getQueueForKoordinator(): array
     {
         global $pdo;
 
@@ -663,7 +663,7 @@ class LaporanMagang
                 pl.tanggal_pemeriksaan
             FROM pemeriksaan_laporan pl
             WHERE pl.laporan_id = lm.id
-              AND pl.tahap_pemeriksaan = 'tendik'
+              AND pl.tahap_pemeriksaan = 'koordinator'
             ORDER BY pl.id DESC
             LIMIT 1
         ) pemeriksaan ON TRUE
@@ -682,10 +682,10 @@ class LaporanMagang
 
 
     /**
-     * Mengambil detail laporan untuk pemeriksaan Tendik.
+     * Mengambil detail laporan untuk pemeriksaan Koordinator Magang.
      * Hanya laporan yang sudah diperiksa dosen.
      */
-    public function getDetailForTendik(int $laporanId): ?array
+    public function getDetailForKoordinator(int $laporanId): ?array
     {
         global $pdo;
 
@@ -750,7 +750,7 @@ class LaporanMagang
                 pl.tanggal_pemeriksaan
             FROM pemeriksaan_laporan pl
             WHERE pl.laporan_id = lm.id
-              AND pl.tahap_pemeriksaan = 'tendik'
+              AND pl.tahap_pemeriksaan = 'koordinator'
             ORDER BY pl.id DESC
             LIMIT 1
         ) pemeriksaan ON TRUE
@@ -769,9 +769,9 @@ class LaporanMagang
     }
 
     /**
-     * Memperbarui status laporan setelah keputusan Tendik.
+     * Memperbarui status laporan setelah keputusan Koordinator Magang.
      */
-    public function updateStatusByTendik(
+    public function updateStatusByKoordinator(
         int $laporanId,
         string $status
     ): bool {

@@ -379,11 +379,6 @@ $routes = [
         'method' => 'downloadImportTemplate',
     ],
 
-    // Menu Verifikasi Laporan Magang
-    '/dashboard/tendik/verifikasi/laporan' => [
-        'controller' => TendikVerifikasiLaporanController::class,
-        'method' => 'index',
-    ],
 
     '/dashboard/tendik/users/create' => [
         'controller' => TendikUserController::class,
@@ -420,6 +415,12 @@ $routes = [
 
     '/dashboard/koordinator-magang' => [
         'controller' => KoordinatorMagangDashboardController::class,
+        'method' => 'index',
+    ],
+
+    // Menu Verifikasi Laporan Magang
+    '/dashboard/koordinator-magang/verifikasi-laporan' => [
+        'controller' => KoordinatorVerifikasiLaporanController::class,
         'method' => 'index',
     ],
 
@@ -1464,6 +1465,65 @@ function route(string $uri): ?array
     |----------------------
     */
 
+
+
+    /*
+|--------------------------------------------------------------------------
+| Verifikasi Laporan Koordinator Magang
+|--------------------------------------------------------------------------
+*/
+
+    // Detail laporan Koordinator
+    if (preg_match(
+        '#^/dashboard/koordinator-magang/verifikasi-laporan/detail/(\d+)$#',
+        $path,
+        $matches
+    )) {
+        return [
+            'route' => [
+                'controller' => KoordinatorVerifikasiLaporanController::class,
+                'method' => 'detail',
+            ],
+            'params' => [
+                'id' => (int) $matches[1],
+            ],
+        ];
+    }
+
+    // Pratinjau PDF laporan Koordinator
+    if (preg_match(
+        '#^/dashboard/koordinator-magang/verifikasi-laporan/berkas/(\d+)$#',
+        $path,
+        $matches
+    )) {
+        return [
+            'route' => [
+                'controller' => KoordinatorVerifikasiLaporanController::class,
+                'method' => 'previewFile',
+            ],
+            'params' => [
+                'id' => (int) $matches[1],
+            ],
+        ];
+    }
+
+    // Proses keputusan verifikasi Koordinator
+    if (preg_match(
+        '#^/dashboard/koordinator-magang/verifikasi-laporan/detail/(\d+)/proses$#',
+        $path,
+        $matches
+    )) {
+        return [
+            'route' => [
+                'controller' => KoordinatorVerifikasiLaporanController::class,
+                'method' => 'prosesVerifikasi',
+            ],
+            'params' => [
+                'id' => (int) $matches[1],
+            ],
+        ];
+    }
+
     // verifikasi laporann dosen
     if (preg_match(
         '#^/dashboard/dosen/verifikasi-laporan/detail/(\d+)$#',
@@ -1508,59 +1568,6 @@ function route(string $uri): ?array
         return [
             'route' => [
                 'controller' => VerifikasiLaporanController::class,
-                'method' => 'prosesVerifikasi',
-            ],
-            'params' => [
-                'id' => (int) $matches[1],
-            ],
-        ];
-    }
-
-
-
-    // Detail laporan Tendik
-    if (preg_match(
-        '#^/dashboard/tendik/verifikasi/laporan/detail/(\d+)$#',
-        $path,
-        $matches
-    )) {
-        return [
-            'route' => [
-                'controller' => TendikVerifikasiLaporanController::class,
-                'method' => 'detail',
-            ],
-            'params' => [
-                'id' => (int) $matches[1],
-            ],
-        ];
-    }
-
-    // Pratinjau PDF laporan Tendik
-    if (preg_match(
-        '#^/dashboard/tendik/verifikasi/laporan/berkas/(\d+)$#',
-        $path,
-        $matches
-    )) {
-        return [
-            'route' => [
-                'controller' => TendikVerifikasiLaporanController::class,
-                'method' => 'previewFile',
-            ],
-            'params' => [
-                'id' => (int) $matches[1],
-            ],
-        ];
-    }
-
-    // Proses keputusan verifikasi Tendik
-    if (preg_match(
-        '#^/dashboard/tendik/verifikasi/laporan/detail/(\d+)/proses$#',
-        $path,
-        $matches
-    )) {
-        return [
-            'route' => [
-                'controller' => TendikVerifikasiLaporanController::class,
                 'method' => 'prosesVerifikasi',
             ],
             'params' => [
