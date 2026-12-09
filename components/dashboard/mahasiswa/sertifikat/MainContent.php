@@ -22,7 +22,10 @@ $pagination = $pagination ?? [
 
         <?php include __DIR__ . '/SertifikatList.php'; ?>
 
-        <?php include __DIR__ . '/Pagination.php'; ?>
+        <?php
+        $paginationLabel = 'sertifikat';
+        include dirname(__DIR__, 2) . '/shared/Pagination.php';
+        ?>
 
         <?php include __DIR__ . '/../Footer.php'; ?>
 
