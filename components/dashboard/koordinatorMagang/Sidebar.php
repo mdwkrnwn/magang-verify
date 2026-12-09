@@ -44,6 +44,12 @@ $menuItems = [
         'icon' => 'M9 12l2 2 4-4m5.5-3.5A9 9 0 1112 3',
     ],
     [
+        'label' => 'Verifikasi Penilaian',
+        'url' => url('/dashboard/koordinator-magang/penilaian'),
+        'key' => 'penilaian',
+        'icon' => 'M9 12l2 2 4-4m5.5-3.5A9 9 0 1112 3',
+    ],
+    [
         'label' => 'Data Mitra',
         'url' => url('/dashboard/koordinator-magang/mitra'),
         'key' => 'mitra',

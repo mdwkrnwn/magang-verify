@@ -32,6 +32,12 @@ $menuItems = [
         'icon' => '<path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 14l2 2 4-4"/>',
     ],
     [
+        'label' => 'Penilaian Magang',
+        'url' => '/dashboard/dosen/penilaian',
+        'key' => 'penilaian',
+        'icon' => '<path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m5.618-4.016A11.955 11.955 0 0112 3c-2.755 0-5.293.936-7.312 2.508A12.025 12.025 0 003 12c0 2.136.558 4.142 1.535 5.883A11.963 11.963 0 0012 21c2.755 0 5.293-.936 7.312-2.508A12.025 12.025 0 0021 12c0-1.633-.326-3.19-.916-4.604"/>',
+    ],
+    [
         'label' => 'Logbook',
         'url' => '/dashboard/dosen/logbook',
         'key' => 'logbook',

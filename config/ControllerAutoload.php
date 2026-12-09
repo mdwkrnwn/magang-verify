@@ -174,6 +174,9 @@ $controllerMap = [
 
     'KoordinatorVerifikasiLaporanController' =>
     $controllerPath . '/dashboard/koordinatorMagang/KoordinatorVerifikasiLaporanController.php',
+
+    'KoordinatorPenilaianController' =>
+    $controllerPath . '/dashboard/koordinatorMagang/KoordinatorPenilaianController.php',
     
     'KoordinatorMitraController' =>
     $controllerPath . '/dashboard/koordinatorMagang/KoordinatorMitraController.php',

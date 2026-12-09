@@ -64,7 +64,36 @@ class PenilaianController
          */
 
         $model = new PenilaianMagang();
-        $items = $model->getAssignments($identityId, $role, $actorUserId);
+        $allItems = $model->getAssignments($identityId, $role, $actorUserId);
+        $search = trim((string) ($_GET['q'] ?? ''));
+        $filterStatus = trim((string) ($_GET['status'] ?? ''));
+        $allowedStatuses = ['', 'belum', 'draft', 'diajukan', 'disetujui', 'perlu_revisi'];
+        if (!in_array($filterStatus, $allowedStatuses, true)) $filterStatus = '';
+        $filtered = array_values(array_filter($allItems, static function (array $row) use ($search, $filterStatus): bool {
+            $status = (string) ($row['status_penilaian'] ?? '');
+            $statusMatch = $filterStatus === ''
+                || ($filterStatus === 'belum' && $status === '')
+                || ($filterStatus !== 'belum' && $status === $filterStatus);
+            $haystack = mb_strtolower(implode(' ', [(string)($row['mahasiswa_nama'] ?? ''), (string)($row['nim'] ?? ''), (string)($row['judul'] ?? ''), (string)($row['nama_perusahaan'] ?? '')]));
+            return $statusMatch && ($search === '' || str_contains($haystack, mb_strtolower($search)));
+        }));
+        $perPage = 10;
+        $page = max(1, (int) ($_GET['page'] ?? 1));
+        $totalItems = count($filtered);
+        $totalPages = max(1, (int) ceil($totalItems / $perPage));
+        $page = min($page, $totalPages);
+        $items = array_slice($filtered, ($page - 1) * $perPage, $perPage);
+        $pagination = compact('page', 'perPage', 'totalItems', 'totalPages', 'search', 'filterStatus');
+
+        // Halaman form terpisah dibuka melalui action Nilai pada tabel.
+        $formPlacementId = (int) ($_GET['nilai'] ?? 0);
+        $formItem = null;
+        if ($formPlacementId > 0) {
+            foreach ($allItems as $candidate) {
+                if ((int) $candidate['penempatan_id'] === $formPlacementId) { $formItem = $candidate; break; }
+            }
+            if (!$formItem) { http_response_code(404); exit('Penempatan tidak ditemukan atau bukan kewenangan Anda.'); }
+        }
 
         $error = null;
         $success = ($_GET['success'] ?? '') === '1';
@@ -141,16 +170,26 @@ class PenilaianController
          * =========================================================
          */
 
+        $formData = $formItem;
+
         if ($role === 'dosen') {
 
-            $active = 'monitoring';
+            $active = 'penilaian';
 
-            require __DIR__ . '/../../pages/dashboard/dosen/penilaian/index.php';
+            if ($formPlacementId > 0) {
+                require __DIR__ . '/../../pages/dashboard/penilaian/form.php';
+            } else {
+                require __DIR__ . '/../../pages/dashboard/dosen/penilaian/index.php';
+            }
         } else {
 
             $active = 'penilaian';
 
-            require __DIR__ . '/../../pages/dashboard/mitra/penilaian/index.php';
+            if ($formPlacementId > 0) {
+                require __DIR__ . '/../../pages/dashboard/penilaian/form.php';
+            } else {
+                require __DIR__ . '/../../pages/dashboard/mitra/penilaian/index.php';
+            }
         }
     }
 }

@@ -424,6 +424,11 @@ $routes = [
         'method' => 'index',
     ],
 
+    '/dashboard/koordinator-magang/penilaian' => [
+        'controller' => KoordinatorPenilaianController::class,
+        'method' => 'index',
+    ],
+
     '/dashboard/koordinator-magang/penempatan' => [
         'controller' => KoordinatorPenempatanController::class,
         'method' => 'index',
@@ -1468,6 +1473,21 @@ function route(string $uri): ?array
 
 
     /*
+|--------------------------------------------------------------------------
+| Verifikasi Penilaian Koordinator Magang
+|--------------------------------------------------------------------------
+*/
+    if (preg_match('#^/dashboard/koordinator-magang/penilaian/proses/(\d+)$#', $path, $matches)) {
+        return [
+            'route' => [
+                'controller' => KoordinatorPenilaianController::class,
+                'method' => 'review',
+            ],
+            'params' => ['id' => (int) $matches[1]],
+        ];
+    }
+
+/*
 |--------------------------------------------------------------------------
 | Verifikasi Laporan Koordinator Magang
 |--------------------------------------------------------------------------

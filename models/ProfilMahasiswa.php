@@ -347,10 +347,13 @@ public function getPublicMahasiswaBySlug(string $slug): ?array
             JOIN profil_mahasiswa pm ON pm.id = pd.mahasiswa_id
             JOIN formasi_magang fm ON fm.id = pd.formasi_id
             JOIN mitra m ON m.id = fm.mitra_id
-            LEFT JOIN verifikasi_penyelesaian_magang v ON v.penempatan_id = pen.id
             WHERE pm.id = :completed_profile_id
               AND pen.status = 'selesai'
-              AND (v.status = 'terverifikasi' OR v.id IS NULL)
+              AND (SELECT COUNT(DISTINCT n.peran_penilai)
+                   FROM penilaian_magang n
+                   WHERE n.penempatan_id = pen.id
+                     AND n.status = 'disetujui'
+                     AND n.peran_penilai IN ('dosen', 'mitra')) = 2
               AND NOT EXISTS (
                   SELECT 1 FROM pengalaman e WHERE e.pendaftaran_id = pd.id
               )

@@ -6,7 +6,7 @@
     $reportStatusLabels = [
         'draft' => 'Draft',
         'diajukan' => 'Menunggu Pemeriksaan Dosen',
-        'diperiksa_dosen' => 'Menunggu Verifikasi Tendik',
+        'diperiksa_dosen' => 'Menunggu Verifikasi Koordinator',
         'perlu_revisi' => 'Perlu Revisi',
         'menunggu_verifikasi' => 'Menunggu Verifikasi',
         'terverifikasi' => 'Terverifikasi',

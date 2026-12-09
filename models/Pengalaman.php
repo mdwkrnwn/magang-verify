@@ -8,31 +8,35 @@ class Pengalaman
     public function syncAutomaticMagang(int $userId): void
     {
         global $pdo;
-        $sql = "
-            INSERT INTO pengalaman (mahasiswa_id, pendaftaran_id, jenis, posisi, instansi, lokasi, deskripsi, tanggal_mulai, tanggal_selesai, status_publikasi, is_otomatis)
-            SELECT pm.id, pd.id, 'magang', fm.judul, m.nama_perusahaan, fm.lokasi_magang, fm.deskripsi, pen.tanggal_mulai, pen.tanggal_selesai, 'publik', TRUE
+        // Pengalaman hanya boleh dibuat setelah penilaian Dosen dan Mitra disetujui Koordinator.
+        $sql = "INSERT INTO pengalaman
+            (mahasiswa_id, pendaftaran_id, jenis, posisi, instansi, lokasi, deskripsi,
+             tanggal_mulai, tanggal_selesai, status_publikasi, is_otomatis)
+            SELECT pm.id, pd.id, 'magang', fm.judul, m.nama_perusahaan,
+                   fm.lokasi_magang, fm.deskripsi, pen.tanggal_mulai, pen.tanggal_selesai,
+                   'publik', TRUE
             FROM penempatan_magang pen
             JOIN pendaftaran_magang pd ON pd.id = pen.pendaftaran_id
             JOIN profil_mahasiswa pm ON pm.id = pd.mahasiswa_id
             JOIN formasi_magang fm ON fm.id = pd.formasi_id
             JOIN mitra m ON m.id = fm.mitra_id
-            LEFT JOIN verifikasi_penyelesaian_magang v ON v.penempatan_id = pen.id
             WHERE pm.user_id = :user_id
-              AND (
-                    pen.status = 'selesai'
-                    OR (pen.tanggal_selesai < CURRENT_DATE AND v.status = 'terverifikasi')
-                  )
-              AND NOT EXISTS (SELECT 1 FROM pengalaman e WHERE e.pendaftaran_id = pd.id)
-        ";
-        $stmt = $pdo->prepare($sql . ' RETURNING id');
+              AND pen.status = 'selesai'
+              AND (SELECT COUNT(DISTINCT n.peran_penilai)
+                   FROM penilaian_magang n
+                   WHERE n.penempatan_id = pen.id
+                     AND n.status = 'disetujui'
+                     AND n.peran_penilai IN ('dosen', 'mitra')) = 2
+            ON CONFLICT (pendaftaran_id) DO NOTHING
+            RETURNING id";
+        $stmt = $pdo->prepare($sql);
         $stmt->execute(['user_id' => $userId]);
-        $createdId = $stmt->fetchColumn();
-
-        if ($createdId !== false) {
+        $createdIds = $stmt->fetchAll(PDO::FETCH_COLUMN);
+        foreach ($createdIds as $createdId) {
             (new AktivitasPengguna())->log(
                 $userId,
                 'Pengalaman magang dibuat otomatis',
-                'Pengalaman magang dari proses magang yang telah selesai dan terverifikasi berhasil ditambahkan ke profil.',
+                'Pengalaman magang ditambahkan setelah penilaian Dosen dan Mitra disetujui Koordinator.',
                 'pengalaman',
                 'pengalaman',
                 (int) $createdId
@@ -185,10 +189,13 @@ class Pengalaman
             JOIN profil_mahasiswa pm ON pm.id = pendaftaran.mahasiswa_id
             JOIN formasi_magang fm ON fm.id = pendaftaran.formasi_id
             JOIN mitra m ON m.id = fm.mitra_id
-            LEFT JOIN verifikasi_penyelesaian_magang vpm ON vpm.penempatan_id = pmg.id
             WHERE pm.user_id = :user_id_auto
               AND pmg.status = 'selesai'
-              AND (vpm.status = 'terverifikasi' OR vpm.id IS NULL)
+              AND (SELECT COUNT(DISTINCT n.peran_penilai)
+                   FROM penilaian_magang n
+                   WHERE n.penempatan_id = pmg.id
+                     AND n.status = 'disetujui'
+                     AND n.peran_penilai IN ('dosen', 'mitra')) = 2
               AND NOT EXISTS (
                   SELECT 1
                   FROM pengalaman px
