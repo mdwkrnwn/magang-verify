@@ -26,13 +26,25 @@ require_once __DIR__ . "/../../../function/landingPage/mitra/Process.php";
 
             <main class="min-w-0">
 
-                <p class="text-sm text-slate-700 mb-4">
+                <p class="mb-4 text-sm text-slate-700">
                     Menampilkan <?= $dari ?>–<?= $sampai ?> dari <?= $total ?> mitra
                 </p>
 
                 <?php include __DIR__ . "/../../../components/landingPage/mitra/Card.php"; ?>
 
-                <?php include __DIR__ . "/../../../components/landingPage/mitra/Pagination.php"; ?>
+                <?php
+                $label = 'mitra';
+                $showPaginationInfo = false;
+
+                $url = static function ($n) {
+                    $query = $_GET;
+                    $query['page'] = $n;
+
+                    return url('/mitra') . '?' . http_build_query($query);
+                };
+
+                include __DIR__ . "/../../../components/dashboard/shared/Pagination.php";
+                ?>
 
             </main>
 
