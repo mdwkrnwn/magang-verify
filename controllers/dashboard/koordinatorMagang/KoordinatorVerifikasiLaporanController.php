@@ -13,15 +13,50 @@ class KoordinatorVerifikasiLaporanController
     /**
      * Antrean laporan yang sudah diperiksa Dosen Pembimbing.
      */
+
+    /**
+     * Antrean laporan yang sudah diperiksa Dosen Pembimbing.
+     */
     public function index($params = []): void
     {
         AuthMiddleware::handle('koordinator_magang');
 
         $laporanModel = new LaporanMagang();
-        $items = $laporanModel->getQueueForKoordinator();
+
+        // Ambil seluruh laporan yang menunggu verifikasi Koordinator.
+        $allItems = $laporanModel->getQueueForKoordinator();
+
+        // Total seluruh laporan sebelum pagination.
+        $total = count($allItems);
+
+        // Konfigurasi pagination.
+        $perPage = 10;
+        $pages = max(1, (int) ceil($total / $perPage));
+
+        $page = min(
+            $pages,
+            max(1, (int) ($_GET['page'] ?? 1))
+        );
+
+        // Ambil data sesuai halaman aktif.
+        $items = array_slice(
+            $allItems,
+            ($page - 1) * $perPage,
+            $perPage
+        );
+
+        // URL pagination dengan mempertahankan parameter GET lainnya.
+        $url = static function (int $n): string {
+            $query = $_GET;
+            $query['page'] = $n;
+
+            return url('/dashboard/koordinator-magang/verifikasi-laporan')
+                . '?' . http_build_query($query);
+        };
 
         require __DIR__ . '/../../../pages/dashboard/koordinatorMagang/verifikasi-laporan/index.php';
     }
+
 
     /**
      * Detail laporan.
@@ -95,7 +130,7 @@ class KoordinatorVerifikasiLaporanController
 
         $filePath = realpath(
             $projectRoot . DIRECTORY_SEPARATOR
-            . str_replace('/', DIRECTORY_SEPARATOR, $relativePath)
+                . str_replace('/', DIRECTORY_SEPARATOR, $relativePath)
         );
 
         if (
@@ -282,7 +317,6 @@ class KoordinatorVerifikasiLaporanController
 
             header('Location: ' . url('/dashboard/koordinator-magang/verifikasi-laporan'));
             exit;
-
         } catch (Throwable $e) {
             if ($pdo->inTransaction()) {
                 $pdo->rollBack();
@@ -290,7 +324,7 @@ class KoordinatorVerifikasiLaporanController
 
             error_log(
                 'Gagal memproses verifikasi laporan Koordinator Magang: '
-                . $e->getMessage()
+                    . $e->getMessage()
             );
 
             $_SESSION['flash_error'] = $e instanceof RuntimeException

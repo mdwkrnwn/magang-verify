@@ -1,4 +1,3 @@
-
 <?php
 $base = url('/');
 $active = 'logbook';
@@ -14,7 +13,7 @@ $active = 'logbook';
     <?php include __DIR__ . '/../../../../components/dashboard/koordinatorMagang/Sidebar.php'; ?>
     <?php include __DIR__ . '/../../../../components/dashboard/shared/Header.php'; ?>
 
-    <main class="min-h-screen bg-slate-50 pt-20 lg:ml-64">
+    <main class="min-h-screen pt-20 bg-slate-50 lg:ml-64">
         <div class="mx-auto max-w-[1600px] px-4 py-6 sm:px-6 sm:py-8 lg:px-8">
 
             <!-- Page Header -->
@@ -23,14 +22,16 @@ $active = 'logbook';
                     Validasi Logbook
                 </h1>
 
-                <p class="mt-2 max-w-3xl text-sm leading-6 text-slate-500 sm:text-base">
+                <p class="max-w-3xl mt-2 text-sm leading-6 text-slate-500 sm:text-base">
                     Tinjau pengajuan ketidakhadiran mahasiswa selama pelaksanaan magang
                     dan lakukan validasi berdasarkan alasan serta bukti yang diberikan.
                 </p>
             </div>
 
-            <section class="mb-7 overflow-hidden rounded-xl border border-slate-200 bg-white shadow-sm">
-                <div class="border-b border-slate-100 px-5 py-5 sm:px-6">
+            <!-- Rekap Antrean per Penempatan -->
+            <section class="overflow-hidden bg-white border shadow-sm mb-7 rounded-xl border-slate-200">
+
+                <div class="px-5 py-5 border-b border-slate-100 sm:px-6">
                     <h2 class="font-semibold text-slate-900">
                         Rekap Antrean per Penempatan
                     </h2>
@@ -39,61 +40,101 @@ $active = 'logbook';
                     </p>
                 </div>
 
-                <?php if ($summaryItems): ?>
+                <?php if (!empty($summaryItems)): ?>
+
                     <div class="divide-y divide-slate-100">
                         <?php foreach ($summaryItems as $summary): ?>
+
                             <div class="flex flex-col gap-4 px-5 py-4 sm:flex-row sm:items-center sm:justify-between sm:px-6">
+
                                 <div class="min-w-0">
                                     <h3 class="font-semibold text-slate-900">
                                         <?= e((string) $summary['mahasiswa_nama']) ?>
                                     </h3>
+
                                     <p class="mt-1 text-sm text-slate-500">
                                         NIM: <?= e((string) $summary['nim']) ?>
+
                                         <span class="mx-1 text-slate-300">|</span>
+
                                         <?= e((string) $summary['judul']) ?>
+
                                         <span class="mx-1 text-slate-300">|</span>
+
                                         <?= e((string) $summary['nama_perusahaan']) ?>
                                     </p>
+
                                     <p class="mt-1 text-xs text-slate-400">
                                         Penempatan #<?= e((string) $summary['penempatan_id']) ?>
+
                                         <span class="mx-1">|</span>
+
                                         <?= e(ucfirst(str_replace('_', ' ', (string) $summary['status_penempatan']))) ?>
                                     </p>
                                 </div>
 
-                                <div class="flex shrink-0 flex-col gap-2 sm:items-end">
+                                <div class="flex flex-col gap-2 shrink-0 sm:items-end">
+
                                     <span class="font-semibold text-amber-700">
                                         <?= e((string) $summary['total_hari_menunggu']) ?> hari menunggu
                                     </span>
+
                                     <div class="flex flex-wrap gap-2 sm:justify-end">
                                         <?php foreach ($summary['minggu_menunggu'] as $week): ?>
+
                                             <a
                                                 href="<?= e(url('/dashboard/koordinator-magang/logbook/detail/' . (int) $week['week_id'])) ?>"
                                                 class="inline-flex items-center rounded-md border border-blue-200 px-3 py-1.5 text-xs font-medium text-blue-700 transition hover:bg-blue-50">
                                                 Buka Minggu <?= e((string) $week['minggu_ke']) ?>
                                             </a>
+
                                         <?php endforeach; ?>
                                     </div>
+
                                 </div>
                             </div>
+
                         <?php endforeach; ?>
                     </div>
+
                 <?php else: ?>
+
                     <p class="px-5 py-6 text-sm text-slate-500 sm:px-6">
                         Tidak ada penempatan dengan ketidakhadiran yang menunggu validasi.
                     </p>
+
                 <?php endif; ?>
+
+                <!-- Pagination Rekap Antrean -->
+                <?php
+                $page = $summaryPagination['page'];
+                $pages = $summaryPagination['pages'];
+                $perPage = $summaryPagination['perPage'];
+                $total = $summaryPagination['total'];
+                $url = $summaryPagination['url'];
+
+                $label = 'penempatan';
+                $showPaginationInfo = true;
+
+                include __DIR__ . '/../../../../components/dashboard/shared/Pagination.php';
+                ?>
+
             </section>
 
 
-            <!-- Weekly Verification Queue -->
-            <section class="mb-7 overflow-hidden rounded-xl border border-slate-200 bg-white shadow-sm">
+            <!-- Antrean Verifikasi Mingguan -->
+            <section class="overflow-hidden bg-white border shadow-sm mb-7 rounded-xl border-slate-200">
 
-                <div class="flex flex-col gap-3 border-b border-slate-100 px-5 py-5 sm:flex-row sm:items-center sm:justify-between sm:px-6">
+                <div class="flex flex-col gap-3 px-5 py-5 border-b border-slate-100 sm:flex-row sm:items-center sm:justify-between sm:px-6">
+
                     <div class="flex items-start gap-3">
-                        <div class="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-emerald-50 text-emerald-600">
-                            <svg class="h-5 w-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8"
+
+                        <div class="flex items-center justify-center w-10 h-10 rounded-lg shrink-0 bg-emerald-50 text-emerald-600">
+                            <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path
+                                    stroke-linecap="round"
+                                    stroke-linejoin="round"
+                                    stroke-width="1.8"
                                     d="m5 12 4 4L19 6" />
                             </svg>
                         </div>
@@ -102,37 +143,45 @@ $active = 'logbook';
                             <h2 class="font-semibold text-slate-900">
                                 Antrean Verifikasi Mingguan
                             </h2>
+
                             <p class="mt-1 text-sm text-slate-500">
                                 Logbook yang telah ditandatangani mahasiswa, mitra, dan dosen pembimbing.
                             </p>
                         </div>
+
                     </div>
 
-                    <?php if (!empty($verificationItems)): ?>
+                    <?php if ($verificationPagination['total'] > 0): ?>
+
                         <span class="inline-flex w-fit items-center rounded-full bg-emerald-50 px-3 py-1.5 text-xs font-medium text-emerald-700">
-                            <?= count($verificationItems) ?> logbook menunggu
+                            <?= e((string) $verificationPagination['total']) ?> logbook menunggu
                         </span>
+
                     <?php endif; ?>
+
                 </div>
 
                 <?php if (!empty($verificationItems)): ?>
 
                     <div class="divide-y divide-slate-100">
+
                         <?php foreach ($verificationItems as $item): ?>
 
                             <a
                                 href="<?= e(url('/dashboard/koordinator-magang/logbook/detail/' . (int) $item['id'])) ?>"
-                                class="group block p-5 transition-colors hover:bg-slate-50/70 sm:px-6"
-                            >
+                                class="block p-5 transition-colors group hover:bg-slate-50/70 sm:px-6">
+
                                 <div class="flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between">
 
-                                    <div class="flex min-w-0 items-start gap-3">
-                                        <div class="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-emerald-50 text-sm font-semibold text-emerald-700">
+                                    <div class="flex items-start min-w-0 gap-3">
+
+                                        <div class="flex items-center justify-center text-sm font-semibold rounded-full h-11 w-11 shrink-0 bg-emerald-50 text-emerald-700">
                                             <?= e(strtoupper(substr((string) $item['mahasiswa_nama'], 0, 1))) ?>
                                         </div>
 
                                         <div class="min-w-0">
-                                            <h3 class="font-semibold text-slate-900 transition group-hover:text-emerald-600">
+
+                                            <h3 class="font-semibold transition text-slate-900 group-hover:text-emerald-600">
                                                 <?= e((string) $item['mahasiswa_nama']) ?>
                                             </h3>
 
@@ -140,7 +189,8 @@ $active = 'logbook';
                                                 NIM: <?= e((string) $item['nim']) ?>
                                             </p>
 
-                                            <div class="mt-2 flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-slate-500">
+                                            <div class="flex flex-wrap items-center mt-2 text-xs gap-x-2 gap-y-1 text-slate-500">
+
                                                 <span>
                                                     <?= e((string) $item['nama_perusahaan']) ?>
                                                 </span>
@@ -156,53 +206,67 @@ $active = 'logbook';
                                                 <span>
                                                     Minggu <?= e((string) $item['minggu_ke']) ?>
                                                 </span>
+
                                             </div>
 
                                             <p class="mt-1 text-xs text-slate-400">
                                                 <?= e(date('d M Y', strtotime((string) $item['tanggal_mulai']))) ?>
+
                                                 –
+
                                                 <?= e(date('d M Y', strtotime((string) $item['tanggal_selesai']))) ?>
+
                                                 <span class="mx-1">|</span>
+
                                                 Revisi ke-<?= e((string) $item['versi_terkini']) ?>
                                             </p>
+
                                         </div>
                                     </div>
 
                                     <div class="flex flex-wrap items-center justify-between gap-3 pl-14 lg:justify-end lg:pl-0">
+
                                         <span class="inline-flex items-center gap-1.5 rounded-full bg-amber-50 px-3 py-1.5 text-xs font-medium text-amber-700">
                                             <span class="h-1.5 w-1.5 rounded-full bg-amber-500"></span>
                                             Menunggu verifikasi
                                         </span>
 
-                                        <span class="inline-flex items-center gap-2 text-sm font-medium text-emerald-600 transition group-hover:text-emerald-700">
+                                        <span class="inline-flex items-center gap-2 text-sm font-medium transition text-emerald-600 group-hover:text-emerald-700">
                                             Periksa Logbook
 
-                                            <svg class="h-4 w-4 transition-transform group-hover:translate-x-1"
-                                                fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                                            <svg
+                                                class="w-4 h-4 transition-transform group-hover:translate-x-1"
+                                                fill="none"
+                                                stroke="currentColor"
+                                                viewBox="0 0 24 24">
+                                                <path
+                                                    stroke-linecap="round"
+                                                    stroke-linejoin="round"
+                                                    stroke-width="2"
                                                     d="M5 12h14m-6-6 6 6-6 6" />
                                             </svg>
                                         </span>
+
                                     </div>
 
                                 </div>
+
                             </a>
 
                         <?php endforeach; ?>
-                    </div>
 
-                    <div class="border-t border-slate-100 px-5 py-3 sm:px-6">
-                        <p class="text-xs text-slate-500">
-                            Menampilkan <?= count($verificationItems) ?> logbook yang menunggu verifikasi akhir.
-                        </p>
                     </div>
 
                 <?php else: ?>
 
                     <div class="px-5 py-16 text-center">
-                        <div class="mx-auto flex h-12 w-12 items-center justify-center rounded-full bg-slate-100 text-slate-400">
-                            <svg class="h-6 w-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.7"
+
+                        <div class="flex items-center justify-center w-12 h-12 mx-auto rounded-full bg-slate-100 text-slate-400">
+                            <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path
+                                    stroke-linecap="round"
+                                    stroke-linejoin="round"
+                                    stroke-width="1.7"
                                     d="m5 12 4 4L19 6" />
                             </svg>
                         </div>
@@ -211,26 +275,47 @@ $active = 'logbook';
                             Tidak Ada Logbook Menunggu Verifikasi
                         </h3>
 
-                        <p class="mx-auto mt-1 max-w-md text-sm text-slate-500">
+                        <p class="max-w-md mx-auto mt-1 text-sm text-slate-500">
                             Logbook mingguan akan muncul di sini setelah mahasiswa,
                             mitra, dan dosen pembimbing menyelesaikan tanda tangan.
                         </p>
+
                     </div>
 
                 <?php endif; ?>
 
+                <!-- Pagination Antrean Verifikasi Mingguan -->
+                <?php
+                $page = $verificationPagination['page'];
+                $pages = $verificationPagination['pages'];
+                $perPage = $verificationPagination['perPage'];
+                $total = $verificationPagination['total'];
+                $url = $verificationPagination['url'];
+
+                $label = 'logbook';
+                $showPaginationInfo = true;
+
+                include __DIR__ . '/../../../../components/dashboard/shared/Pagination.php';
+                ?>
+
             </section>
 
-            <!-- Validation Queue -->
-            <section class="overflow-hidden rounded-xl border border-slate-200 bg-white shadow-sm">
+
+            <!-- Antrean Validasi -->
+            <section class="overflow-hidden bg-white border shadow-sm rounded-xl border-slate-200">
 
                 <!-- Section Header -->
-                <div class="flex flex-col gap-3 border-b border-slate-100 px-5 py-5 sm:flex-row sm:items-center sm:justify-between sm:px-6">
+                <div class="flex flex-col gap-3 px-5 py-5 border-b border-slate-100 sm:flex-row sm:items-center sm:justify-between sm:px-6">
 
                     <div class="flex items-start gap-3">
-                        <div class="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-blue-50 text-blue-600">
-                            <svg class="h-5 w-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M8 7V3m8 4V3M4 11h16M5 5h14a1 1 0 011 1v14H4V6a1 1 0 011-1Z"/>
+
+                        <div class="flex items-center justify-center w-10 h-10 text-blue-600 rounded-lg shrink-0 bg-blue-50">
+                            <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path
+                                    stroke-linecap="round"
+                                    stroke-linejoin="round"
+                                    stroke-width="1.8"
+                                    d="M8 7V3m8 4V3M4 11h16M5 5h14a1 1 0 011 1v14H4V6a1 1 0 011-1Z" />
                             </svg>
                         </div>
 
@@ -243,17 +328,20 @@ $active = 'logbook';
                                 Daftar logbook mahasiswa yang memiliki pengajuan ketidakhadiran.
                             </p>
                         </div>
+
                     </div>
 
-                    <?php if ($items): ?>
+                    <?php if ($validationPagination['total'] > 0): ?>
+
                         <span class="inline-flex w-fit items-center rounded-full bg-amber-50 px-3 py-1.5 text-xs font-medium text-amber-700">
-                            <?= count($items) ?> mahasiswa
+                            <?= e((string) $validationPagination['total']) ?> mahasiswa
                         </span>
+
                     <?php endif; ?>
 
                 </div>
 
-                <?php if ($items): ?>
+                <?php if (!empty($items)): ?>
 
                     <!-- Queue List -->
                     <div class="divide-y divide-slate-100">
@@ -262,20 +350,20 @@ $active = 'logbook';
 
                             <a
                                 href="<?= e(url('/dashboard/koordinator-magang/logbook/detail/' . (int) $item['id'])) ?>"
-                                class="group block p-5 transition-colors hover:bg-slate-50/70 sm:px-6"
-                            >
+                                class="block p-5 transition-colors group hover:bg-slate-50/70 sm:px-6">
 
                                 <div class="flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between">
 
                                     <!-- Student Information -->
-                                    <div class="flex min-w-0 items-start gap-3">
+                                    <div class="flex items-start min-w-0 gap-3">
 
-                                        <div class="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-blue-50 text-sm font-semibold text-blue-700">
+                                        <div class="flex items-center justify-center text-sm font-semibold text-blue-700 rounded-full h-11 w-11 shrink-0 bg-blue-50">
                                             <?= e(strtoupper(substr((string) $item['mahasiswa_nama'], 0, 1))) ?>
                                         </div>
 
                                         <div class="min-w-0">
-                                            <h3 class="font-semibold text-slate-900 transition group-hover:text-blue-600">
+
+                                            <h3 class="font-semibold transition text-slate-900 group-hover:text-blue-600">
                                                 <?= e((string) $item['mahasiswa_nama']) ?>
                                             </h3>
 
@@ -283,11 +371,15 @@ $active = 'logbook';
                                                 NIM: <?= e((string) $item['nim']) ?>
                                             </p>
 
-                                            <div class="mt-2 flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-slate-500">
+                                            <div class="flex flex-wrap items-center mt-2 text-xs gap-x-2 gap-y-1 text-slate-500">
 
                                                 <span class="inline-flex items-center gap-1.5">
                                                     <svg class="h-3.5 w-3.5 text-slate-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M8 7V3m8 4V3M4 11h16M5 5h14a1 1 0 011 1v14H4V6a1 1 0 011-1Z"/>
+                                                        <path
+                                                            stroke-linecap="round"
+                                                            stroke-linejoin="round"
+                                                            stroke-width="1.8"
+                                                            d="M8 7V3m8 4V3M4 11h16M5 5h14a1 1 0 011 1v14H4V6a1 1 0 011-1Z" />
                                                     </svg>
 
                                                     Minggu <?= e((string) $item['minggu_ke']) ?>
@@ -297,11 +389,14 @@ $active = 'logbook';
 
                                                 <span>
                                                     <?= e(date('d M Y', strtotime((string) $item['tanggal_mulai']))) ?>
+
                                                     –
+
                                                     <?= e(date('d M Y', strtotime((string) $item['tanggal_selesai']))) ?>
                                                 </span>
 
                                             </div>
+
                                         </div>
 
                                     </div>
@@ -317,8 +412,16 @@ $active = 'logbook';
                                         <span class="inline-flex items-center gap-2 text-sm font-medium text-blue-600 transition group-hover:text-blue-700">
                                             Periksa Pengajuan
 
-                                            <svg class="h-4 w-4 transition-transform group-hover:translate-x-1" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 12h14m-6-6 6 6-6 6"/>
+                                            <svg
+                                                class="w-4 h-4 transition-transform group-hover:translate-x-1"
+                                                fill="none"
+                                                stroke="currentColor"
+                                                viewBox="0 0 24 24">
+                                                <path
+                                                    stroke-linecap="round"
+                                                    stroke-linejoin="round"
+                                                    stroke-width="2"
+                                                    d="M5 12h14m-6-6 6 6-6 6" />
                                             </svg>
                                         </span>
 
@@ -332,21 +435,18 @@ $active = 'logbook';
 
                     </div>
 
-                    <!-- List Footer -->
-                    <div class="border-t border-slate-100 px-5 py-3 sm:px-6">
-                        <p class="text-xs text-slate-500">
-                            Menampilkan <?= count($items) ?> antrean validasi logbook.
-                        </p>
-                    </div>
-
                 <?php else: ?>
 
                     <!-- Empty State -->
                     <div class="px-5 py-16 text-center">
 
-                        <div class="mx-auto flex h-12 w-12 items-center justify-center rounded-full bg-slate-100 text-slate-400">
-                            <svg class="h-6 w-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.7" d="m5 12 4 4L19 6"/>
+                        <div class="flex items-center justify-center w-12 h-12 mx-auto rounded-full bg-slate-100 text-slate-400">
+                            <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path
+                                    stroke-linecap="round"
+                                    stroke-linejoin="round"
+                                    stroke-width="1.7"
+                                    d="m5 12 4 4L19 6" />
                             </svg>
                         </div>
 
@@ -354,7 +454,7 @@ $active = 'logbook';
                             Tidak Ada Pengajuan Menunggu Validasi
                         </h3>
 
-                        <p class="mx-auto mt-1 max-w-md text-sm text-slate-500">
+                        <p class="max-w-md mx-auto mt-1 text-sm text-slate-500">
                             Saat ini tidak ada ketidakhadiran mahasiswa yang perlu ditinjau.
                             Pengajuan baru akan muncul di sini setelah mahasiswa mengirimkannya.
                         </p>
@@ -362,6 +462,20 @@ $active = 'logbook';
                     </div>
 
                 <?php endif; ?>
+
+                <!-- Pagination Antrean Validasi -->
+                <?php
+                $page = $validationPagination['page'];
+                $pages = $validationPagination['pages'];
+                $perPage = $validationPagination['perPage'];
+                $total = $validationPagination['total'];
+                $url = $validationPagination['url'];
+
+                $label = 'antrean validasi';
+                $showPaginationInfo = true;
+
+                include __DIR__ . '/../../../../components/dashboard/shared/Pagination.php';
+                ?>
 
             </section>
 
@@ -373,4 +487,5 @@ $active = 'logbook';
     <?php include __DIR__ . '/../../../../components/dashboard/koordinatorMagang/Script.php'; ?>
 
 </body>
+
 </html>

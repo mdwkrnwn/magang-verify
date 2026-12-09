@@ -15,10 +15,10 @@ $base = url('/');
     <?php include __DIR__ . '/../../../../components/dashboard/koordinatorMagang/Sidebar.php'; ?>
 
     <!-- MAIN CONTENT -->
-    <main class="lg:ml-64 pt-20 min-h-screen">
+    <main class="min-h-screen pt-20 lg:ml-64">
 
         <!-- CONTENT WRAPPER -->
-        <div class="max-w-8xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
+        <div class="px-4 py-8 mx-auto max-w-8xl sm:px-6 lg:px-8">
 
             <?php include __DIR__ . '/../../../../components/dashboard/shared/Header.php'; ?>
 
@@ -26,27 +26,27 @@ $base = url('/');
             <div class="space-y-6">
 
                 <!-- PAGE HEADER -->
-                <div class="flex flex-col md:flex-row md:items-center md:justify-between gap-4">
+                <div class="flex flex-col gap-4 md:flex-row md:items-center md:justify-between">
 
                     <div>
-                        <p class="text-sm font-medium text-blue-600 mb-1">
+                        <p class="mb-1 text-sm font-medium text-blue-600">
                             Manajemen Mitra
                         </p>
 
-                        <h1 class="text-2xl md:text-3xl font-bold text-slate-800">
+                        <h1 class="text-2xl font-bold md:text-3xl text-slate-800">
                             Generate Login Mitra
                         </h1>
 
-                        <p class="text-sm text-slate-500 mt-2 max-w-2xl">
+                        <p class="max-w-2xl mt-2 text-sm text-slate-500">
                             Buat link akses sementara agar mitra dapat masuk ke dashboard
                             tanpa menggunakan username dan password.
                         </p>
                     </div>
 
                     <!-- DURASI LINK -->
-                    <!-- <div class="flex items-center gap-2 bg-white border border-slate-200 rounded-xl px-4 py-3 shadow-sm shrink-0">
+                    <!-- <div class="flex items-center gap-2 px-4 py-3 bg-white border shadow-sm border-slate-200 rounded-xl shrink-0">
 
-                        <div class="w-10 h-10 rounded-xl bg-blue-100 flex items-center justify-center text-blue-600">
+                        <div class="flex items-center justify-center w-10 h-10 text-blue-600 bg-blue-100 rounded-xl">
                             <svg xmlns="http://www.w3.org/2000/svg"
                                 class="w-5 h-5"
                                 fill="none"
@@ -74,7 +74,7 @@ $base = url('/');
 
                 <!-- ALERT ERROR -->
                 <?php if (!empty($error)): ?>
-                    <div class="flex gap-3 items-start p-4 rounded-xl border border-red-200 bg-red-50 text-red-700">
+                    <div class="flex items-start gap-3 p-4 text-red-700 border border-red-200 rounded-xl bg-red-50">
 
                         <svg xmlns="http://www.w3.org/2000/svg"
                             class="w-5 h-5 mt-0.5 shrink-0"
@@ -96,9 +96,9 @@ $base = url('/');
 
                 <!-- ALERT SUCCESS -->
                 <?php if (!empty($success)): ?>
-                    <div class="p-4 rounded-xl border border-blue-200 bg-blue-50 text-blue-800">
+                    <div class="p-4 text-blue-800 border border-blue-200 rounded-xl bg-blue-50">
 
-                        <div class="flex gap-3 items-start">
+                        <div class="flex items-start gap-3">
 
                             <svg xmlns="http://www.w3.org/2000/svg"
                                 class="w-5 h-5 mt-0.5 shrink-0"
@@ -118,7 +118,7 @@ $base = url('/');
                                 </p>
 
                                 <?php if (!empty($generatedLink)): ?>
-                                    <p class="text-sm mt-1">
+                                    <p class="mt-1 text-sm">
                                         Link akses untuk
                                         <strong><?= e($generatedMitraName ?? 'Mitra') ?></strong>
                                         berhasil dibuat.
@@ -133,11 +133,11 @@ $base = url('/');
                         <?php if (!empty($generatedLink)): ?>
                             <div class="mt-4">
 
-                                <label class="text-xs font-semibold text-blue-700 mb-2 block">
+                                <label class="block mb-2 text-xs font-semibold text-blue-700">
                                     Link akses mitra
                                 </label>
 
-                                <div class="flex flex-col sm:flex-row gap-2">
+                                <div class="flex flex-col gap-2 sm:flex-row">
 
                                     <input
                                         type="text"
@@ -170,7 +170,7 @@ $base = url('/');
 
                                 </div>
 
-                                <p class="text-xs text-blue-700 mt-2">
+                                <p class="mt-2 text-xs text-blue-700">
                                     Link hanya berlaku selama 15 menit dan hanya dapat digunakan satu kali.
                                 </p>
 
@@ -181,11 +181,11 @@ $base = url('/');
                 <?php endif; ?>
 
                 <!-- INFO CARD -->
-                <div class="bg-white rounded-2xl border border-slate-200 p-5 md:p-6 shadow-sm">
+                <div class="p-5 bg-white border shadow-sm rounded-2xl border-slate-200 md:p-6">
 
                     <div class="flex items-start gap-4">
 
-                        <div class="w-11 h-11 rounded-xl bg-blue-50 text-blue-600 flex items-center justify-center shrink-0">
+                        <div class="flex items-center justify-center text-blue-600 w-11 h-11 rounded-xl bg-blue-50 shrink-0">
                             <svg xmlns="http://www.w3.org/2000/svg"
                                 class="w-5 h-5"
                                 fill="none"
@@ -204,12 +204,12 @@ $base = url('/');
                                 Cara kerja akses mitra
                             </h3>
 
-                            <div class="grid grid-cols-1 md:grid-cols-3 gap-4 mt-4">
+                            <div class="grid grid-cols-1 gap-4 mt-4 md:grid-cols-3">
 
                                 <!-- STEP 1 -->
                                 <div class="flex gap-3">
 
-                                    <div class="w-7 h-7 rounded-full bg-blue-100 text-blue-700 flex items-center justify-center text-xs font-bold shrink-0">
+                                    <div class="flex items-center justify-center text-xs font-bold text-blue-700 bg-blue-100 rounded-full w-7 h-7 shrink-0">
                                         1
                                     </div>
 
@@ -218,7 +218,7 @@ $base = url('/');
                                             Generate link
                                         </p>
 
-                                        <p class="text-xs text-slate-500 mt-1">
+                                        <p class="mt-1 text-xs text-slate-500">
                                             Buat link akses untuk mitra yang dipilih.
                                         </p>
                                     </div>
@@ -228,7 +228,7 @@ $base = url('/');
                                 <!-- STEP 2 -->
                                 <div class="flex gap-3">
 
-                                    <div class="w-7 h-7 rounded-full bg-blue-100 text-blue-700 flex items-center justify-center text-xs font-bold shrink-0">
+                                    <div class="flex items-center justify-center text-xs font-bold text-blue-700 bg-blue-100 rounded-full w-7 h-7 shrink-0">
                                         2
                                     </div>
 
@@ -237,7 +237,7 @@ $base = url('/');
                                             Bagikan link
                                         </p>
 
-                                        <p class="text-xs text-slate-500 mt-1">
+                                        <p class="mt-1 text-xs text-slate-500">
                                             Kirim link kepada mitra melalui WhatsApp atau email.
                                         </p>
                                     </div>
@@ -247,7 +247,7 @@ $base = url('/');
                                 <!-- STEP 3 -->
                                 <div class="flex gap-3">
 
-                                    <div class="w-7 h-7 rounded-full bg-blue-100 text-blue-700 flex items-center justify-center text-xs font-bold shrink-0">
+                                    <div class="flex items-center justify-center text-xs font-bold text-blue-700 bg-blue-100 rounded-full w-7 h-7 shrink-0">
                                         3
                                     </div>
 
@@ -256,7 +256,7 @@ $base = url('/');
                                             Mitra masuk
                                         </p>
 
-                                        <p class="text-xs text-slate-500 mt-1">
+                                        <p class="mt-1 text-xs text-slate-500">
                                             Mitra membuka link untuk memperoleh sesi akses dashboard.
                                         </p>
                                     </div>
@@ -272,69 +272,69 @@ $base = url('/');
                 </div>
 
                 <!-- LIST MITRA -->
-                <div class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
+                <div class="overflow-hidden bg-white border shadow-sm rounded-2xl border-slate-200">
 
                     <!-- TABLE HEADER -->
-                    <div class="p-5 md:p-6 border-b border-slate-100">
+                    <div class="p-5 border-b md:p-6 border-slate-100">
 
-                        <div class="flex flex-col md:flex-row md:items-center md:justify-between gap-4">
+                        <div class="flex flex-col gap-4 md:flex-row md:items-center md:justify-between">
 
                             <div>
                                 <h2 class="text-lg font-bold text-slate-800">
                                     Daftar Mitra
                                 </h2>
 
-                                <p class="text-sm text-slate-500 mt-1">
+                                <p class="mt-1 text-sm text-slate-500">
                                     Kelola link akses untuk masing-masing mitra.
                                 </p>
                             </div>
 
                             <!-- SEARCH & FILTER -->
-<form method="GET"
-      action="<?= e(url('/dashboard/koordinator-magang/generate-login')) ?>"
-      class="flex flex-col sm:flex-row gap-2 w-full md:w-auto">
+                            <form method="GET"
+                                action="<?= e(url('/dashboard/koordinator-magang/generate-login')) ?>"
+                                class="flex flex-col w-full gap-2 sm:flex-row md:w-auto">
 
-    <input
-        type="text"
-        name="q"
-        value="<?= e($filters['q']) ?>"
-        placeholder="Cari nama, kode, email..."
-        class="w-full sm:w-64 px-4 py-2.5 text-sm border border-slate-200 rounded-xl focus:ring-2 focus:ring-blue-500 outline-none">
+                                <input
+                                    type="text"
+                                    name="q"
+                                    value="<?= e($filters['q']) ?>"
+                                    placeholder="Cari nama, kode, email..."
+                                    class="w-full sm:w-64 px-4 py-2.5 text-sm border border-slate-200 rounded-xl focus:ring-2 focus:ring-blue-500 outline-none">
 
-    <select
-        name="status"
-        class="px-3 py-2.5 text-sm border border-slate-200 rounded-xl focus:ring-2 focus:ring-blue-500 outline-none">
+                                <select
+                                    name="status"
+                                    class="px-3 py-2.5 text-sm border border-slate-200 rounded-xl focus:ring-2 focus:ring-blue-500 outline-none">
 
-        <option value="">Semua Status</option>
-        <option value="belum_dibuat" <?= $filters['status'] === 'belum_dibuat' ? 'selected' : '' ?>>
-            Belum dibuat
-        </option>
-        <option value="aktif" <?= $filters['status'] === 'aktif' ? 'selected' : '' ?>>
-            Link aktif
-        </option>
-        <option value="sudah_digunakan" <?= $filters['status'] === 'sudah_digunakan' ? 'selected' : '' ?>>
-            Sudah digunakan
-        </option>
-        <option value="kedaluwarsa" <?= $filters['status'] === 'kedaluwarsa' ? 'selected' : '' ?>>
-            Kedaluwarsa
-        </option>
-        <option value="dicabut" <?= $filters['status'] === 'dicabut' ? 'selected' : '' ?>>
-            Dicabut
-        </option>
-    </select>
+                                    <option value="">Semua Status</option>
+                                    <option value="belum_dibuat" <?= $filters['status'] === 'belum_dibuat' ? 'selected' : '' ?>>
+                                        Belum dibuat
+                                    </option>
+                                    <option value="aktif" <?= $filters['status'] === 'aktif' ? 'selected' : '' ?>>
+                                        Link aktif
+                                    </option>
+                                    <option value="sudah_digunakan" <?= $filters['status'] === 'sudah_digunakan' ? 'selected' : '' ?>>
+                                        Sudah digunakan
+                                    </option>
+                                    <option value="kedaluwarsa" <?= $filters['status'] === 'kedaluwarsa' ? 'selected' : '' ?>>
+                                        Kedaluwarsa
+                                    </option>
+                                    <option value="dicabut" <?= $filters['status'] === 'dicabut' ? 'selected' : '' ?>>
+                                        Dicabut
+                                    </option>
+                                </select>
 
-    <input type="hidden" name="per_page" value="<?= (int) $pagination['per_page'] ?>">
+                                <input type="hidden" name="per_page" value="<?= (int) $pagination['per_page'] ?>">
 
-    <button type="submit"
-            class="px-4 py-2.5 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-sm font-semibold">
-        Cari
-    </button>
+                                <button type="submit"
+                                    class="px-4 py-2.5 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-sm font-semibold">
+                                    Cari
+                                </button>
 
-    <a href="<?= e(url('/dashboard/koordinator-magang/generate-login')) ?>"
-       class="px-4 py-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-600 text-sm font-semibold text-center">
-        Reset
-    </a>
-</form>
+                                <a href="<?= e(url('/dashboard/koordinator-magang/generate-login')) ?>"
+                                    class="px-4 py-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-600 text-sm font-semibold text-center">
+                                    Reset
+                                </a>
+                            </form>
 
                         </div>
 
@@ -343,9 +343,9 @@ $base = url('/');
                     <?php if ($pagination['total'] === 0): ?>
 
                         <!-- EMPTY STATE -->
-                        <div class="py-16 text-center px-6">
+                        <div class="px-6 py-16 text-center">
 
-                            <div class="w-16 h-16 mx-auto rounded-2xl bg-slate-100 flex items-center justify-center text-slate-400 mb-4">
+                            <div class="flex items-center justify-center w-16 h-16 mx-auto mb-4 rounded-2xl bg-slate-100 text-slate-400">
                                 <svg xmlns="http://www.w3.org/2000/svg"
                                     class="w-8 h-8"
                                     fill="none"
@@ -362,7 +362,7 @@ $base = url('/');
                                 Belum ada mitra aktif
                             </h3>
 
-                            <p class="text-sm text-slate-500 mt-1">
+                            <p class="mt-1 text-sm text-slate-500">
                                 Tambahkan mitra terlebih dahulu untuk membuat link login.
                             </p>
 
@@ -377,7 +377,7 @@ $base = url('/');
 
                                 <thead class="bg-slate-50">
 
-                                    <tr class="text-left text-xs uppercase tracking-wide text-slate-500">
+                                    <tr class="text-xs tracking-wide text-left uppercase text-slate-500">
 
                                         <th class="px-6 py-4 font-semibold">
                                             Mitra
@@ -441,7 +441,7 @@ $base = url('/');
                                         ?>
 
                                         <tr
-                                            class="mitra-row hover:bg-slate-50 transition"
+                                            class="transition mitra-row hover:bg-slate-50"
                                             data-search="<?= e(strtolower($mitra['nama_perusahaan'] . ' ' . ($mitra['kode_perusahaan'] ?? ''))) ?>">
 
                                             <!-- MITRA -->
@@ -449,12 +449,12 @@ $base = url('/');
 
                                                 <div class="flex items-center gap-3">
 
-                                                    <!-- <div class="w-10 h-10 rounded-xl bg-blue-100 text-blue-700 flex items-center justify-center font-bold text-sm shrink-0">
+                                                    <!-- <div class="flex items-center justify-center w-10 h-10 text-sm font-bold text-blue-700 bg-blue-100 rounded-xl shrink-0">
                                                         <?= e(strtoupper(substr($mitra['nama_perusahaan'], 0, 1))) ?>
                                                     </div> -->
 
                                                     <div>
-                                                        <p class="font-semibold text-slate-800 text-sm">
+                                                        <p class="text-sm font-semibold text-slate-800">
                                                             <?= e($mitra['nama_perusahaan']) ?>
                                                         </p>
 
@@ -469,7 +469,7 @@ $base = url('/');
 
                                             <!-- KODE -->
                                             <td class="px-6 py-4">
-                                                <span class="text-sm text-slate-600 font-mono">
+                                                <span class="font-mono text-sm text-slate-600">
                                                     <?= e($mitra['kode_perusahaan'] ?? '-') ?>
                                                 </span>
                                             </td>
@@ -483,7 +483,7 @@ $base = url('/');
                                                 </span>
 
                                                 <?php if (!empty($mitra['expires_at']) && $status === 'aktif'): ?>
-                                                    <p class="text-xs text-slate-400 mt-1">
+                                                    <p class="mt-1 text-xs text-slate-400">
                                                         Exp:
                                                         <?= e(date('d/m/Y H:i', strtotime($mitra['expires_at']))) ?>
                                                     </p>
@@ -544,7 +544,7 @@ $base = url('/');
                                             <!-- ACTION -->
                                             <td class="px-6 py-4">
 
-                                                <div class="flex justify-end items-center gap-2">
+                                                <div class="flex items-center justify-end gap-2">
 
                                                     <!-- GENERATE -->
                                                     <form method="POST"
@@ -562,7 +562,7 @@ $base = url('/');
                                                             value="<?= (int)$mitra['id'] ?>">
 
                                                         <button type="submit"
-                                                            class="inline-flex items-center gap-2 px-3 py-2 rounded-lg text-xs font-semibold text-white bg-blue-600 hover:bg-blue-700 transition whitespace-nowrap">
+                                                            class="inline-flex items-center gap-2 px-3 py-2 text-xs font-semibold text-white transition bg-blue-600 rounded-lg hover:bg-blue-700 whitespace-nowrap">
 
                                                             <svg xmlns="http://www.w3.org/2000/svg"
                                                                 class="w-4 h-4"
@@ -603,7 +603,7 @@ $base = url('/');
                                                                 value="<?= (int)$mitra['id'] ?>">
 
                                                             <button type="submit"
-                                                                class="px-3 py-2 rounded-lg text-xs font-semibold text-red-600 bg-red-50 hover:bg-red-100 transition whitespace-nowrap">
+                                                                class="px-3 py-2 text-xs font-semibold text-red-600 transition rounded-lg bg-red-50 hover:bg-red-100 whitespace-nowrap">
                                                                 Cabut
                                                             </button>
 
@@ -626,148 +626,65 @@ $base = url('/');
                         </div>
 
                         <?php if ($pagination['total'] > 0): ?>
+                            <?php
+                            $page = (int) ($pagination['page'] ?? 1);
+                            $pages = (int) ($pagination['total_pages'] ?? 1);
+                            $total = (int) ($pagination['total'] ?? 0);
+                            $perPage = (int) ($pagination['per_page'] ?? 10);
 
-<?php
-$currentPage = $pagination['page'];
-$totalPages = $pagination['total_pages'];
+                            // Pilihan jumlah data per halaman.
+                            ?>
+                            <div class="flex flex-col gap-4 px-5 py-4 border-t border-slate-100 sm:flex-row sm:items-center sm:justify-end">
+                                <form
+                                    method="GET"
+                                    action="<?= e(url('/dashboard/koordinator-magang/generate-login')) ?>"
+                                    class="flex items-center gap-2">
+                                    <input type="hidden" name="q" value="<?= e($filters['q']) ?>">
+                                    <input type="hidden" name="status" value="<?= e($filters['status']) ?>">
+                                    <input type="hidden" name="page" value="1">
 
-$queryParams = [
-    'q' => $filters['q'],
-    'status' => $filters['status'],
-    'per_page' => $pagination['per_page'],
-];
+                                    <label for="per_page" class="text-sm text-slate-500">
+                                        Baris:
+                                    </label>
 
-$pageUrl = static function (int $page) use ($queryParams): string {
-    return url('/dashboard/koordinator-magang/generate-login?' . http_build_query([
-        ...$queryParams,
-        'page' => $page,
-    ]));
-};
+                                    <select
+                                        id="per_page"
+                                        name="per_page"
+                                        onchange="this.form.submit()"
+                                        class="px-2 py-2 text-sm border rounded-lg border-slate-200">
+                                        <?php foreach ([10, 25, 50] as $limit): ?>
+                                            <option
+                                                value="<?= $limit ?>"
+                                                <?= $perPage === $limit ? 'selected' : '' ?>>
+                                                <?= $limit ?>
+                                            </option>
+                                        <?php endforeach; ?>
+                                    </select>
+                                </form>
+                            </div>
 
-$startPage = max(1, $currentPage - 2);
-$endPage = min($totalPages, $currentPage + 2);
-?>
+                            <div class="mt-3 mb-3 ml-5 mr-5">
+                                <?php
+                                $url = static function (int $n): string {
+                                    $query = $_GET;
+                                    $query['page'] = $n;
 
-<div class="flex flex-col gap-4 border-t border-slate-100 px-5 py-4 sm:flex-row sm:items-center sm:justify-between">
+                                    return url('/dashboard/koordinator-magang/generate-login')
+                                        . '?' . http_build_query($query);
+                                };
 
-    <!-- INFORMASI DATA -->
-    <p class="text-sm text-slate-500">
-        Menampilkan
-        <strong class="text-slate-800">
-            <?= number_format($pagination['from']) ?>–<?= number_format($pagination['to']) ?>
-        </strong>
-        dari
-        <strong class="text-slate-800">
-            <?= number_format($pagination['total']) ?>
-        </strong>
-        mitra
-    </p>
+                                $label = 'mitra';
+                                $showPaginationInfo = true;
 
-    <div class="flex flex-wrap items-center gap-3">
+                                include __DIR__ . '/../../../../components/dashboard/shared/Pagination.php';
+                                ?>
+                            </div>
 
-        <!-- DATA PER HALAMAN -->
-        <form method="GET"
-              action="<?= e(url('/dashboard/koordinator-magang/generate-login')) ?>"
-              class="flex items-center gap-2">
-
-            <input type="hidden" name="q" value="<?= e($filters['q']) ?>">
-            <input type="hidden" name="status" value="<?= e($filters['status']) ?>">
-            <input type="hidden" name="page" value="1">
-
-            <label for="per_page" class="text-sm text-slate-500">
-                Baris:
-            </label>
-
-            <select
-                id="per_page"
-                name="per_page"
-                onchange="this.form.submit()"
-                class="rounded-lg border border-slate-200 px-2 py-2 text-sm">
-
-                <?php foreach ([10, 25, 50] as $limit): ?>
-                    <option value="<?= $limit ?>"
-                        <?= $pagination['per_page'] === $limit ? 'selected' : '' ?>>
-                        <?= $limit ?>
-                    </option>
-                <?php endforeach; ?>
-
-            </select>
-        </form>
-
-        <!-- NAVIGASI -->
-        <nav class="flex items-center gap-1" aria-label="Pagination">
-
-            <?php if ($currentPage > 1): ?>
-                <a href="<?= e($pageUrl($currentPage - 1)) ?>"
-                   class="rounded-lg border border-slate-200 px-3 py-2 text-sm hover:bg-slate-50">
-                    Sebelumnya
-                </a>
-            <?php else: ?>
-                <span class="cursor-not-allowed rounded-lg border border-slate-100 px-3 py-2 text-sm text-slate-300">
-                    Sebelumnya
-                </span>
-            <?php endif; ?>
-
-            <?php if ($startPage > 1): ?>
-                <a href="<?= e($pageUrl(1)) ?>"
-                   class="rounded-lg border border-slate-200 px-3 py-2 text-sm">
-                    1
-                </a>
-
-                <?php if ($startPage > 2): ?>
-                    <span class="px-1 text-slate-400">...</span>
-                <?php endif; ?>
-            <?php endif; ?>
-
-            <?php for ($number = $startPage; $number <= $endPage; $number++): ?>
-
-                <?php if ($number === $currentPage): ?>
-                    <span aria-current="page"
-                          class="rounded-lg border border-blue-600 bg-blue-600 px-3 py-2 text-sm font-semibold text-white">
-                        <?= $number ?>
-                    </span>
-                <?php else: ?>
-                    <a href="<?= e($pageUrl($number)) ?>"
-                       class="rounded-lg border border-slate-200 px-3 py-2 text-sm hover:bg-slate-50">
-                        <?= $number ?>
-                    </a>
-                <?php endif; ?>
-
-            <?php endfor; ?>
-
-            <?php if ($endPage < $totalPages): ?>
-
-                <?php if ($endPage < $totalPages - 1): ?>
-                    <span class="px-1 text-slate-400">...</span>
-                <?php endif; ?>
-
-                <a href="<?= e($pageUrl($totalPages)) ?>"
-                   class="rounded-lg border border-slate-200 px-3 py-2 text-sm">
-                    <?= $totalPages ?>
-                </a>
-
-            <?php endif; ?>
-
-            <?php if ($currentPage < $totalPages): ?>
-                <a href="<?= e($pageUrl($currentPage + 1)) ?>"
-                   class="rounded-lg border border-slate-200 px-3 py-2 text-sm hover:bg-slate-50">
-                    Berikutnya
-                </a>
-            <?php else: ?>
-                <span class="cursor-not-allowed rounded-lg border border-slate-100 px-3 py-2 text-sm text-slate-300">
-                    Berikutnya
-                </span>
-            <?php endif; ?>
-
-        </nav>
-    </div>
-</div>
-
-<?php endif; ?>
+                        <?php endif; ?>
 
                         <!-- SEARCH EMPTY -->
                         <div id="search-empty"
-                            class="hidden py-12 text-center text-sm text-slate-500">
+                            class="hidden py-12 text-sm text-center text-slate-500">
                             Mitra tidak ditemukan.
                         </div>
 

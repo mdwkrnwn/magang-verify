@@ -35,21 +35,82 @@ class KoordinatorMagangLogbookController
         }
     }
 
-    public function index(): void {
+    public function index(): void
+    {
         $userId = $this->userId();
-    
-        // Ringkasan validasi ketidakhadiran
-        $summaryItems = $this->model->getPendingAbsenceSummary();
-    
-        // Antrean validasi logbook harian
-        $items = $this->model->getReviewQueue(
+
+        // Ambil seluruh data dari model.
+        $allSummaryItems = $this->model->getPendingAbsenceSummary();
+
+        $allItems = $this->model->getReviewQueue(
             $userId,
             'koordinator_magang'
         );
-    
-        // Antrean verifikasi akhir logbook mingguan
-        $verificationItems = $this->model->getWeeklyVerificationQueue();
-    
+
+        $allVerificationItems = $this->model->getWeeklyVerificationQueue();
+
+        // Helper pagination untuk masing-masing antrean.
+        $paginate = static function (
+            array $data,
+            string $pageParam,
+            int $perPage = 10
+        ): array {
+            $total = count($data);
+            $pages = max(1, (int) ceil($total / $perPage));
+
+            $page = min(
+                $pages,
+                max(1, (int) ($_GET[$pageParam] ?? 1))
+            );
+
+            $items = array_slice(
+                $data,
+                ($page - 1) * $perPage,
+                $perPage
+            );
+
+            $url = static function (int $n) use ($pageParam): string {
+                $query = $_GET;
+                $query[$pageParam] = $n;
+
+                return url('/dashboard/koordinator-magang/logbook')
+                    . '?' . http_build_query($query);
+            };
+
+            return [
+                'items' => $items,
+                'total' => $total,
+                'page' => $page,
+                'pages' => $pages,
+                'perPage' => $perPage,
+                'url' => $url,
+            ];
+        };
+
+        // Pagination rekap antrean per penempatan.
+        $summaryPagination = $paginate(
+            $allSummaryItems,
+            'summary_page'
+        );
+
+        $summaryItems = $summaryPagination['items'];
+
+        // Pagination antrean verifikasi mingguan.
+        $verificationPagination = $paginate(
+            $allVerificationItems,
+            'verification_page'
+        );
+
+        $verificationItems = $verificationPagination['items'];
+
+        // Pagination antrean validasi harian.
+        $validationPagination = $paginate(
+            $allItems,
+            'validation_page'
+        );
+
+        $items = $validationPagination['items'];
+
         require __DIR__ . '/../../../pages/dashboard/koordinatorMagang/logbook/index.php';
     }
 
@@ -81,45 +142,45 @@ class KoordinatorMagangLogbookController
     }
 
     public function verifyWeek($params = []): void
-{
-    $userId = $this->userId();
-    $this->validatePost();
+    {
+        $userId = $this->userId();
+        $this->validatePost();
 
-    $weekId = (int) ($params['id'] ?? 0);
+        $weekId = (int) ($params['id'] ?? 0);
 
-    if ($weekId <= 0) {
-        http_response_code(400);
-        exit('ID logbook tidak valid.');
-    }
-
-    try {
-        $decision = trim((string) ($_POST['decision'] ?? ''));
-        $note = trim((string) ($_POST['catatan'] ?? ''));
-
-        if (!in_array($decision, ['disetujui', 'perlu_revisi'], true)) {
-            throw new RuntimeException('Keputusan verifikasi tidak valid.');
+        if ($weekId <= 0) {
+            http_response_code(400);
+            exit('ID logbook tidak valid.');
         }
 
-        if ($decision === 'perlu_revisi' && $note === '') {
-            throw new RuntimeException('Catatan revisi wajib diisi.');
+        try {
+            $decision = trim((string) ($_POST['decision'] ?? ''));
+            $note = trim((string) ($_POST['catatan'] ?? ''));
+
+            if (!in_array($decision, ['disetujui', 'perlu_revisi'], true)) {
+                throw new RuntimeException('Keputusan verifikasi tidak valid.');
+            }
+
+            if ($decision === 'perlu_revisi' && $note === '') {
+                throw new RuntimeException('Catatan revisi wajib diisi.');
+            }
+
+            $this->model->decideWeeklyVerification(
+                $weekId,
+                $userId,
+                $decision,
+                $note !== '' ? $note : null
+            );
+
+            header(
+                'Location: ' . url(
+                    '/dashboard/koordinator-magang/logbook/detail/' . $weekId
+                )
+            );
+            exit;
+        } catch (Throwable $e) {
+            http_response_code(422);
+            exit(e($e->getMessage()));
         }
-
-        $this->model->decideWeeklyVerification(
-            $weekId,
-            $userId,
-            $decision,
-            $note !== '' ? $note : null
-        );
-
-        header(
-            'Location: ' . url(
-                '/dashboard/koordinator-magang/logbook/detail/' . $weekId
-            )
-        );
-        exit;
-    } catch (Throwable $e) {
-        http_response_code(422);
-        exit(e($e->getMessage()));
     }
-}
 }
