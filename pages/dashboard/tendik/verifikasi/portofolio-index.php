@@ -12,6 +12,20 @@ $statusLabels = [
 
 $label = $statusLabels[$status] ?? $status;
 
+// Pagination metadata
+$totalItems = (int) ($portfolios['total'] ?? count($items));
+$perPage = max(1, (int) ($portfolios['per_page'] ?? 10));
+$currentPage = max(1, (int) ($portfolios['page'] ?? $portfolios['current_page'] ?? ($_GET['page'] ?? 1)));
+$totalPages = max(1, (int) ($portfolios['total_pages'] ?? ceil($totalItems / $perPage)));
+$currentPage = min($currentPage, $totalPages);
+
+$pageUrl = static function (int $page) use ($status): string {
+    return url('/dashboard/tendik/verifikasi/portofolio') . '?' . http_build_query([
+        'status' => $status,
+        'page' => $page,
+    ]);
+};
+
 ?>
 
 <!DOCTYPE html>
@@ -71,7 +85,7 @@ $label = $statusLabels[$status] ?? $status;
 
 
             <!-- Portfolio Queue -->
-            <section class="overflow-hidden bg-white border border-gray-100 shadow-sm rounded-2xl">
+            <section class="bg-white border border-gray-100 shadow-sm rounded-2xl">
 
                 <!-- Section Header -->
                 <div class="flex flex-col gap-4 px-5 py-5 border-b border-gray-100 sm:flex-row sm:items-center sm:justify-between sm:px-7">
@@ -312,14 +326,21 @@ $label = $statusLabels[$status] ?? $status;
                     </div>
 
 
-                    <!-- Table Footer -->
-                    <div class="px-6 py-4 border-t border-gray-100">
+                    <div class="mt-3 mb-3 ml-5 mr-5">
+                        <?php
+                        $page = $currentPage;
+                        $pages = $totalPages;
+                        $perPage = $perPage;
+                        $total = $totalItems;
+                        $url = $pageUrl;
+                        $label = 'dokumen';
+                        $showPaginationInfo = true;
 
-                        <p class="text-xs text-gray-400">
-                            Menampilkan <?= count($items) ?> dokumen
-                        </p>
+                        include __DIR__ . '/../../../../components/dashboard/shared/Pagination.php';
+                        ?>
 
                     </div>
+
 
                 <?php else: ?>
 

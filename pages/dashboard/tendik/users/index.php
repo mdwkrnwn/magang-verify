@@ -17,13 +17,6 @@ $accentClasses = [
     'amber' => ['icon' => 'bg-amber-50 text-amber-600', 'link' => 'text-amber-700', 'border' => 'group-hover:border-amber-300', 'number' => 'text-amber-700'],
 ];
 
-$buildPageUrl = static function (int $page) use ($selectedRole, $filters): string {
-    $query = ['role' => $selectedRole, 'page' => $page];
-    if ($filters['search'] !== '') $query['search'] = $filters['search'];
-    if ($filters['status'] !== '') $query['status'] = $filters['status'];
-    return url('/dashboard/tendik/users') . '?' . http_build_query($query);
-};
-
 ?>
 
 <!DOCTYPE html>
@@ -105,7 +98,7 @@ $buildPageUrl = static function (int $page) use ($selectedRole, $filters): strin
                                         default => '<circle cx="12" cy="8" r="4"/><path d="M5 21v-2a7 7 0 0 1 14 0v2"/>',
                                     };
                                     ?>
-                                    <svg xmlns="http://www.w3.org/2000/svg" class="h-6 w-6" viewBox="0 0 24 24"
+                                    <svg xmlns="http://www.w3.org/2000/svg" class="w-6 h-6" viewBox="0 0 24 24"
                                         fill="none" stroke="currentColor" stroke-width="1.8"
                                         stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
                                         <?= $roleIconSvg ?>
@@ -124,7 +117,7 @@ $buildPageUrl = static function (int $page) use ($selectedRole, $filters): strin
                                     <p class="text-xs text-gray-400">Total akun</p>
                                     <p class="mt-1 text-3xl font-bold <?= e($classes['number']) ?>"><?= number_format($stats['total']) ?></p>
                                 </div>
-                                <div class="text-right text-xs leading-5 text-gray-500">
+                                <div class="text-xs leading-5 text-right text-gray-500">
                                     <p><span class="font-semibold text-emerald-600"><?= number_format($stats['active']) ?></span> aktif</p>
                                     <p><span class="font-semibold text-gray-600"><?= number_format($stats['inactive']) ?></span> nonaktif</p>
                                 </div>
@@ -180,11 +173,11 @@ $buildPageUrl = static function (int $page) use ($selectedRole, $filters): strin
                     </form>
                 </section>
 
-                <section class="overflow-hidden bg-white border border-gray-100 shadow-sm rounded-2xl">
+                <section class="bg-white border border-gray-100 shadow-sm rounded-2xl">
                     <div class="flex flex-col gap-2 px-5 py-5 border-b border-gray-100 sm:flex-row sm:items-center sm:justify-between sm:px-7">
                         <div>
                             <h2 class="text-base font-semibold text-gray-900">Daftar <?= e($roleLabel) ?></h2>
-                            <p class="mt-1 text-sm text-gray-500">Data ditampilkan 10 akun per halaman.</p>
+                            <p class="mt-1 text-sm text-gray-500">Data ditampilkan <?= number_format($perPage) ?> akun per halaman.</p>
                         </div>
                         <span class="text-xs font-medium text-gray-500">Total hasil: <?= number_format($totalItems) ?></span>
                     </div>
@@ -246,7 +239,7 @@ $buildPageUrl = static function (int $page) use ($selectedRole, $filters): strin
                                 <?php else: ?>
                                     <tr>
                                         <td colspan="4" class="px-6 py-16 text-center">
-                                            <div class="inline-flex items-center justify-center w-12 h-12 rounded-full bg-blue-50 text-blue-500">
+                                            <div class="inline-flex items-center justify-center w-12 h-12 text-blue-500 rounded-full bg-blue-50">
                                                 <svg class="w-6 h-6" viewBox="0 0 24 24" fill="none"
                                                     stroke="currentColor" stroke-width="1.8" stroke-linecap="round"
                                                     stroke-linejoin="round" aria-hidden="true">
@@ -263,31 +256,37 @@ $buildPageUrl = static function (int $page) use ($selectedRole, $filters): strin
                         </table>
                     </div>
 
-                    <div class="flex flex-col gap-3 px-5 py-4 border-t border-gray-100 sm:flex-row sm:items-center sm:justify-between sm:px-7">
-                        <p class="text-xs text-gray-500">
-                            <?php if ($totalItems > 0): ?>
-                                Menampilkan <?= number_format((($currentPage - 1) * $perPage) + 1) ?>–<?= number_format(min($currentPage * $perPage, $totalItems)) ?> dari <?= number_format($totalItems) ?> pengguna
-                            <?php else: ?>
-                                Tidak ada data untuk ditampilkan
-                            <?php endif; ?>
-                        </p>
-                        <?php if ($totalPages > 1): ?>
-                            <nav class="flex items-center gap-1" aria-label="Pagination">
-                                <a href="<?= e($buildPageUrl(max(1, $currentPage - 1))) ?>"
-                                    class="px-3 py-2 text-xs font-semibold border rounded-lg <?= $currentPage <= 1 ? 'pointer-events-none text-gray-300 border-gray-100' : 'text-gray-600 border-gray-200 hover:bg-gray-50' ?>">Sebelumnya</a>
-                                <?php
-                                $startPage = max(1, $currentPage - 2);
-                                $endPage = min($totalPages, $currentPage + 2);
-                                for ($pageNumber = $startPage; $pageNumber <= $endPage; $pageNumber++):
-                                ?>
-                                    <a href="<?= e($buildPageUrl($pageNumber)) ?>"
-                                        class="min-w-9 px-3 py-2 text-xs font-semibold text-center border rounded-lg <?= $pageNumber === $currentPage ? 'text-white bg-blue-600 border-blue-600' : 'text-gray-600 border-gray-200 hover:bg-gray-50' ?>"><?= $pageNumber ?></a>
-                                <?php endfor; ?>
-                                <a href="<?= e($buildPageUrl(min($totalPages, $currentPage + 1))) ?>"
-                                    class="px-3 py-2 text-xs font-semibold border rounded-lg <?= $currentPage >= $totalPages ? 'pointer-events-none text-gray-300 border-gray-100' : 'text-gray-600 border-gray-200 hover:bg-gray-50' ?>">Berikutnya</a>
-                            </nav>
-                        <?php endif; ?>
+                    <div class="mt-3 mb-3 ml-5 mr-5">
+                        <?php
+                        $page = (int) $currentPage;
+                        $pages = (int) $totalPages;
+                        $perPage = (int) $perPage;
+                        $total = (int) $totalItems;
+
+                        $url = static function (int $number) use ($selectedRole, $filters): string {
+                            $query = [
+                                'role' => $selectedRole,
+                                'page' => $number,
+                            ];
+
+                            if (($filters['search'] ?? '') !== '') {
+                                $query['search'] = $filters['search'];
+                            }
+
+                            if (($filters['status'] ?? '') !== '') {
+                                $query['status'] = $filters['status'];
+                            }
+
+                            return url('/dashboard/tendik/users') . '?' . http_build_query($query);
+                        };
+
+                        $label = 'pengguna';
+                        $showPaginationInfo = true;
+                        include __DIR__ . '/../../../../components/dashboard/shared/Pagination.php';
+                        ?>
                     </div>
+
+
                 </section>
             <?php endif; ?>
 

@@ -72,7 +72,7 @@ $label = $statusLabels[$status] ?? $status;
 
 
             <!-- Certificate Queue -->
-            <section class="overflow-hidden bg-white border border-gray-100 shadow-sm rounded-2xl">
+            <section class="bg-white border border-gray-100 shadow-sm rounded-2xl">
 
                 <!-- Section Header -->
                 <div class="flex flex-col gap-4 px-5 py-5 border-b border-gray-100 sm:flex-row sm:items-center sm:justify-between sm:px-7">
@@ -319,15 +319,33 @@ $label = $statusLabels[$status] ?? $status;
 
                     </div>
 
+                    <div class="mt-3 mb-3 ml-5 mr-5">
+                        <?php
+                        // Shared pagination
+                        $currentPage = (int) ($certificates['page'] ?? 1);
+                        $totalPages = (int) ($certificates['total_pages'] ?? 1);
+                        $perPage = (int) ($certificates['per_page'] ?? 10);
+                        $totalItems = (int) ($certificates['total'] ?? count($items));
 
-                    <!-- Table Footer -->
-                    <div class="px-6 py-4 border-t border-gray-100">
+                        $page = $currentPage;
+                        $pages = $totalPages;
+                        $total = $totalItems;
 
-                        <p class="text-xs text-gray-400">
-                            Menampilkan <?= count($items) ?> dokumen
-                        </p>
+                        $url = static function (int $number) use ($status): string {
+                            return url('/dashboard/tendik/verifikasi/sertifikat') . '?' . http_build_query([
+                                'status' => $status,
+                                'page' => $number,
+                            ]);
+                        };
+
+                        $label = 'sertifikat';
+                        $showPaginationInfo = true;
+
+                        include __DIR__ . '/../../../../components/dashboard/shared/Pagination.php';
+                        ?>
 
                     </div>
+
 
                 <?php else: ?>
 
