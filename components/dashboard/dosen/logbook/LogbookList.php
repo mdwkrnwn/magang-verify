@@ -1,4 +1,3 @@
-
 <section class="overflow-hidden bg-white border shadow-sm border-slate-100 rounded-2xl">
     <div class="flex items-center justify-between px-5 py-4 border-b border-slate-100">
         <div>
@@ -6,27 +5,26 @@
             <p class="mt-1 text-xs text-slate-500">Status berdasarkan tahapan tanda tangan logbook.</p>
         </div>
         <span class="hidden px-3 py-1 text-xs font-medium text-blue-600 rounded-full bg-blue-50 sm:inline-flex">
-            <?= count($items ?? []) ?> Menunggu
+            <?= e($total ?? 0) ?> Menunggu
         </span>
     </div>
 
     <div class="divide-y divide-slate-100">
         <?php foreach (($items ?? []) as $item): ?>
             <?php
-                $studentName = (string) ($item['mahasiswa_nama'] ?? 'Mahasiswa');
-                $initials = function_exists('initials') ? initials($studentName) : strtoupper(mb_substr($studentName, 0, 2));
-                $status = (string) ($item['status'] ?? 'draft');
-                $startDate = strtotime((string) ($item['tanggal_mulai'] ?? ''));
-                $endDate = strtotime((string) ($item['tanggal_selesai'] ?? ''));
-                $dateRange = $startDate && $endDate ? date('d M Y', $startDate) . ' – ' . date('d M Y', $endDate) : '-';
+            $studentName = (string) ($item['mahasiswa_nama'] ?? 'Mahasiswa');
+            $initials = function_exists('initials') ? initials($studentName) : strtoupper(mb_substr($studentName, 0, 2));
+            $status = (string) ($item['status'] ?? 'draft');
+            $startDate = strtotime((string) ($item['tanggal_mulai'] ?? ''));
+            $endDate = strtotime((string) ($item['tanggal_selesai'] ?? ''));
+            $dateRange = $startDate && $endDate ? date('d M Y', $startDate) . ' – ' . date('d M Y', $endDate) : '-';
             ?>
 
             <article
                 data-logbook-row
                 data-search="<?= e($studentName . ' ' . ($item['nim'] ?? '') . ' ' . ($item['nama_perusahaan'] ?? '') . ' Minggu ' . ($item['minggu_ke'] ?? '')) ?>"
                 data-status="<?= e($status) ?>"
-                class="p-5 transition hover:bg-slate-50/70"
-            >
+                class="p-5 transition hover:bg-slate-50/70">
                 <div class="flex flex-col gap-5 xl:flex-row xl:items-center xl:justify-between">
                     <div class="flex items-start min-w-0 gap-4">
                         <div class="flex items-center justify-center flex-shrink-0 font-semibold text-blue-700 w-11 h-11 bg-blue-50 rounded-xl">
@@ -67,8 +65,8 @@
                                 stroke-linecap="round"
                                 stroke-linejoin="round"
                                 aria-hidden="true">
-                                <path d="M5 12h14"/>
-                                <path d="m12 5 7 7-7 7"/>
+                                <path d="M5 12h14" />
+                                <path d="m12 5 7 7-7 7" />
                             </svg>
                         </a>
                     </div>
@@ -87,8 +85,8 @@
                     stroke-linecap="round"
                     stroke-linejoin="round"
                     aria-hidden="true">
-                    <circle cx="11" cy="11" r="8"/>
-                    <path d="m21 21-4.35-4.35"/>
+                    <circle cx="11" cy="11" r="8" />
+                    <path d="m21 21-4.35-4.35" />
                 </svg>
             </div>
 
@@ -101,4 +99,19 @@
             </p>
         </div>
     </div>
+
+    <?php
+    $label = 'logbook';
+    $showPaginationInfo = true;
+
+    $url = static function ($n) {
+        $query = $_GET;
+        $query['page'] = $n;
+
+        return url('/dashboard/dosen/logbook')
+            . '?' . http_build_query($query);
+    };
+
+    include dirname(__DIR__, 2) . '/shared/Pagination.php';
+    ?>
 </section>

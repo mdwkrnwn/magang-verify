@@ -36,13 +36,41 @@ class DosenLogbookController
         }
     }
 
+
     public function index($params = []): void
     {
         $userId = $this->userId();
-        $items = $this->model->getReviewQueue($userId, 'dosen');
+
+        $allItems = $this->model->getReviewQueue($userId, 'dosen');
         $statistics = $this->model->getLecturerStatistics($userId);
+
+        $total = count($allItems);
+        $perPage = 10;
+        $pages = max(1, (int) ceil($total / $perPage));
+
+        $page = min(
+            $pages,
+            max(1, (int) ($_GET['page'] ?? 1))
+        );
+
+        $items = array_slice(
+            $allItems,
+            ($page - 1) * $perPage,
+            $perPage
+        );
+
+        // URL pagination.
+        $url = static function (int $n): string {
+            $query = $_GET;
+            $query['page'] = $n;
+
+            return url('/dashboard/dosen/logbook')
+                . '?' . http_build_query($query);
+        };
+
         require __DIR__ . '/../../../pages/dashboard/dosen/logbook/index.php';
     }
+
 
     public function detail($params = []): void
     {

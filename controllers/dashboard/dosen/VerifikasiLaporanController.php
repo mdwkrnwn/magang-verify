@@ -10,24 +10,20 @@ require_once __DIR__ . '/../../../models/DashboardDosen.php';
 
 class VerifikasiLaporanController
 {
+
     public function index($params = []): void
     {
         AuthMiddleware::handle('dosen');
 
         $userId = (int) ($_SESSION['user']['id'] ?? 0);
 
-        error_log('DEBUG VERIFIKASI LAPORAN');
-        error_log('SESSION USER ID: ' . $userId);
-        error_log('SESSION USER: ' . print_r($_SESSION['user'] ?? null, true));
-
         $model = new DashboardDosen();
 
         try {
+            // Ambil seluruh laporan mahasiswa bimbingan.
             $laporan = $model->getLaporanUntukVerifikasi($userId);
 
-            error_log('JUMLAH LAPORAN: ' . count($laporan));
-            error_log('DATA LAPORAN: ' . print_r($laporan, true));
-
+            // Hitung statistik dari seluruh laporan sebelum pagination.
             $statistics = [
                 'total' => count($laporan),
                 'belum_diperiksa' => 0,
@@ -37,9 +33,9 @@ class VerifikasiLaporanController
             ];
 
             foreach ($laporan as $item) {
-                $status = $item['status_pemeriksaan'] ?? '';
+                $status = $item['status_pemeriksaan'] ?? 'menunggu';
 
-                if ($status === '') {
+                if ($status === '' || $status === 'menunggu') {
                     $statistics['belum_diperiksa']++;
                 } elseif ($status === 'diterima') {
                     $statistics['diterima']++;
@@ -49,6 +45,32 @@ class VerifikasiLaporanController
                     $statistics['ditolak']++;
                 }
             }
+
+            // Konfigurasi pagination.
+            $total = count($laporan);
+            $perPage = 10;
+            $pages = max(1, (int) ceil($total / $perPage));
+
+            $page = min(
+                $pages,
+                max(1, (int) ($_GET['page'] ?? 1))
+            );
+
+            // Ambil data sesuai halaman aktif.
+            $reports = array_slice(
+                $laporan,
+                ($page - 1) * $perPage,
+                $perPage
+            );
+
+            // Pertahankan parameter GET ketika berpindah halaman.
+            $url = static function (int $n): string {
+                $query = $_GET;
+                $query['page'] = $n;
+
+                return url('/dashboard/dosen/verifikasi-laporan')
+                    . '?' . http_build_query($query);
+            };
         } catch (Throwable $e) {
             error_log(
                 'Gagal memuat laporan untuk verifikasi: ' . $e->getMessage()
@@ -57,6 +79,8 @@ class VerifikasiLaporanController
             http_response_code(500);
 
             $laporan = [];
+            $reports = [];
+
             $statistics = [
                 'total' => 0,
                 'belum_diperiksa' => 0,
@@ -64,13 +88,21 @@ class VerifikasiLaporanController
                 'revisi' => 0,
                 'ditolak' => 0,
             ];
+
+            $total = 0;
+            $perPage = 10;
+            $pages = 1;
+            $page = 1;
+
+            $url = static fn(int $n): string =>
+            url('/dashboard/dosen/verifikasi-laporan') . '?page=' . $n;
         }
 
-        $reports = $laporan;
         $active = 'verifikasi-laporan';
 
         require __DIR__ . '/../../../pages/dashboard/dosen/verifikasi-laporan/index.php';
     }
+
 
     public function detail($params = []): void
     {
