@@ -62,8 +62,7 @@ class PengajuanMitra
         string $decision,
         ?string $note,
         ?int $actorUserId = null
-    ): void
-    {
+    ): void {
         global $pdo;
         if (!in_array($decision, ['diterima', 'ditolak', 'seleksi'], true)) {
             throw new InvalidArgumentException('Keputusan mitra tidak valid.');
@@ -98,7 +97,8 @@ class PengajuanMitra
             $newApplicationWithoutAdvisor = $application['status_persetujuan_dosen'] === 'menunggu'
                 && $application['dosen_pembimbing_snapshot_id'] === null;
             if ((!$legacyApprovedApplication && !$newApplicationWithoutAdvisor)
-                || !in_array($application['status_pendaftaran'], ['menunggu_respons_mitra', 'seleksi'], true)) {
+                || !in_array($application['status_pendaftaran'], ['menunggu_respons_mitra', 'seleksi'], true)
+            ) {
                 throw new RuntimeException('Pengajuan belum berada pada tahap respons mitra.');
             }
             if ($decision === 'seleksi' && $application['status_pendaftaran'] === 'seleksi') {
@@ -208,5 +208,213 @@ class PengajuanMitra
             }
             throw $e;
         }
+    }
+
+
+
+    /**
+     * Mengambil profil mahasiswa berdasarkan pengajuan yang dimiliki mitra.
+     * Hanya portofolio dan sertifikat terverifikasi yang ditampilkan.
+     */
+    public function getApplicantProfile(int $mitraId, int $applicationId): ?array
+    {
+        global $pdo;
+
+        // Validasi bahwa pengajuan benar-benar milik mitra yang login.
+        $profileStmt = $pdo->prepare(
+            "SELECT
+            p.id AS application_id,
+            prof.id AS profil_id,
+            u.id AS user_id,
+            u.name AS nama,
+            prof.nim,
+            prof.program_studi AS prodi,
+            prof.angkatan,
+            prof.email,
+            prof.no_telepon,
+            prof.alamat,
+            prof.deskripsi AS bio,
+            prof.foto_path,
+            prof.cv_path,
+            prof.cv_nama_asli,
+            prof.cv_mime_type,
+            prof.cv_ukuran_bytes,
+            prof.cv_updated_at
+         FROM pendaftaran_magang p
+         INNER JOIN formasi_magang f ON f.id = p.formasi_id
+         INNER JOIN mitra m ON m.id = f.mitra_id
+         INNER JOIN profil_mahasiswa prof ON prof.id = p.mahasiswa_id
+         INNER JOIN users u ON u.id = prof.user_id
+         WHERE p.id = :application_id
+           AND m.id = :mitra_id
+         LIMIT 1"
+        );
+
+        $profileStmt->execute([
+            'application_id' => $applicationId,
+            'mitra_id' => $mitraId,
+        ]);
+
+        $profile = $profileStmt->fetch(PDO::FETCH_ASSOC);
+
+        if (!$profile) {
+            return null;
+        }
+
+        $profilId = (int) $profile['profil_id'];
+        $userId = (int) $profile['user_id'];
+
+        // Keterampilan mahasiswa.
+        $skillStmt = $pdo->prepare(
+            "SELECT k.nama
+         FROM mahasiswa_keterampilan mk
+         INNER JOIN keterampilan k ON k.id = mk.keterampilan_id
+         WHERE mk.mahasiswa_id = :profil_id
+         ORDER BY k.nama ASC"
+        );
+        $skillStmt->execute(['profil_id' => $profilId]);
+
+        $profile['skills'] = array_map(
+            'strval',
+            $skillStmt->fetchAll(PDO::FETCH_COLUMN)
+        );
+
+        // Portofolio: hanya yang sudah terverifikasi.
+        $portfolioStmt = $pdo->prepare(
+            "SELECT p.*
+         FROM portofolios p
+         WHERE p.mahasiswa_id = :profil_id
+           AND p.status_verifikasi = 'terverifikasi'
+         ORDER BY p.created_at DESC, p.id DESC"
+        );
+        $portfolioStmt->execute(['profil_id' => $profilId]);
+
+        $profile['daftar_proyek'] = [];
+
+        $technologyStmt = $pdo->prepare(
+            "SELECT nama_teknologi
+         FROM portofolio_teknologi
+         WHERE portofolio_id = :portfolio_id
+         ORDER BY nama_teknologi ASC"
+        );
+
+        $portfolioFileStmt = $pdo->prepare(
+            "SELECT id, nama_berkas, file_path, tipe_mime, ukuran_byte
+         FROM berkas_portofolio
+         WHERE portofolio_id = :portfolio_id
+         ORDER BY id ASC"
+        );
+
+        foreach ($portfolioStmt->fetchAll(PDO::FETCH_ASSOC) as $portfolio) {
+            $portfolioId = (int) $portfolio['id'];
+
+            $technologyStmt->execute([
+                'portfolio_id' => $portfolioId,
+            ]);
+
+            $portfolioFileStmt->execute([
+                'portfolio_id' => $portfolioId,
+            ]);
+
+            $portfolio['teknologi'] = array_map(
+                'strval',
+                $technologyStmt->fetchAll(PDO::FETCH_COLUMN)
+            );
+
+            $portfolio['berkas'] = $portfolioFileStmt->fetchAll(
+                PDO::FETCH_ASSOC
+            );
+
+            $profile['daftar_proyek'][] = $portfolio;
+        }
+
+        // Sertifikat: hanya yang sudah terverifikasi.
+        $certificateStmt = $pdo->prepare(
+            "SELECT
+            id, nama, jenis, penerbit, tanggal_terbit,
+            tanggal_kedaluwarsa, nomor_sertifikat,
+            deskripsi, file_path, tautan
+         FROM sertifikat
+         WHERE user_id = :user_id
+           AND status_verifikasi = 'terverifikasi'
+         ORDER BY tanggal_terbit DESC NULLS LAST, id DESC"
+        );
+
+        $certificateStmt->execute(['user_id' => $userId]);
+
+        $profile['daftar_sertifikat'] = $certificateStmt->fetchAll(
+            PDO::FETCH_ASSOC
+        );
+
+        // Pengalaman: semua pengalaman manual tanpa filter publikasi.
+        // Pengalaman magang otomatis tetap mengikuti aturan penyelesaian
+        // dan persetujuan penilaian yang sudah digunakan aplikasi.
+        $experienceStmt = $pdo->prepare(
+            "SELECT
+            jenis, posisi, instansi, lokasi, deskripsi,
+            tanggal_mulai, tanggal_selesai, is_otomatis
+         FROM (
+            SELECT
+                jenis, posisi, instansi, lokasi, deskripsi,
+                tanggal_mulai, tanggal_selesai,
+                status_publikasi, is_otomatis,
+                pendaftaran_id, created_at
+            FROM pengalaman
+            WHERE mahasiswa_id = :experience_profile_id
+
+            UNION ALL
+
+            SELECT
+                'magang',
+                fm.judul,
+                m.nama_perusahaan,
+                fm.lokasi_magang,
+                fm.deskripsi,
+                pen.tanggal_mulai,
+                pen.tanggal_selesai,
+                'publik',
+                TRUE,
+                pd.id,
+                pd.created_at
+            FROM penempatan_magang pen
+            INNER JOIN pendaftaran_magang pd
+                ON pd.id = pen.pendaftaran_id
+            INNER JOIN profil_mahasiswa pm
+                ON pm.id = pd.mahasiswa_id
+            INNER JOIN formasi_magang fm
+                ON fm.id = pd.formasi_id
+            INNER JOIN mitra m
+                ON m.id = fm.mitra_id
+            WHERE pm.id = :completed_profile_id
+              AND pen.status = 'selesai'
+              AND (
+                  SELECT COUNT(DISTINCT n.peran_penilai)
+                  FROM penilaian_magang n
+                  WHERE n.penempatan_id = pen.id
+                    AND n.status = 'disetujui'
+                    AND n.peran_penilai IN ('dosen', 'mitra')
+              ) = 2
+              AND NOT EXISTS (
+                  SELECT 1
+                  FROM pengalaman e
+                  WHERE e.pendaftaran_id = pd.id
+              )
+         ) combined_experience
+         ORDER BY
+            tanggal_selesai DESC NULLS LAST,
+            tanggal_mulai DESC NULLS LAST,
+            created_at DESC"
+        );
+
+        $experienceStmt->execute([
+            'experience_profile_id' => $profilId,
+            'completed_profile_id' => $profilId,
+        ]);
+
+        $profile['pengalaman'] = $experienceStmt->fetchAll(
+            PDO::FETCH_ASSOC
+        );
+
+        return $profile;
     }
 }

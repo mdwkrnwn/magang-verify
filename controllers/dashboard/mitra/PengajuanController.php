@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 require_once __DIR__ . '/../../../function/Helpers.php';
 require_once __DIR__ . '/../../../middleware/MitraAuthMiddleware.php';
+require_once __DIR__ . '/../../../function/PrivateStorage.php';
 require_once __DIR__ . '/../../../models/PengajuanMitra.php';
 
 class MitraPengajuanController
@@ -63,5 +64,129 @@ class MitraPengajuanController
         }
 
         require __DIR__ . '/../../../pages/dashboard/mitra/pengajuan/index.php';
+    }
+
+
+    public function applicantProfile($params = []): void
+    {
+        $mitraId = MitraAuthMiddleware::currentMitraId();
+
+        $applicationId = filter_var(
+            $params['id'] ?? null,
+            FILTER_VALIDATE_INT
+        );
+
+        if (!$applicationId || $applicationId < 1) {
+            http_response_code(404);
+            exit('Pengajuan tidak ditemukan.');
+        }
+
+        $model = new PengajuanMitra();
+
+        try {
+            $profile = $model->getApplicantProfile(
+                $mitraId,
+                $applicationId
+            );
+
+            if (!$profile) {
+                http_response_code(404);
+                exit('Profil pelamar tidak ditemukan.');
+            }
+        } catch (PDOException $e) {
+            error_log('Gagal memuat profil pelamar: ' . $e->getMessage());
+            http_response_code(500);
+            exit('Profil pelamar belum dapat dimuat.');
+        }
+
+        require __DIR__ . '/../../../pages/dashboard/mitra/pengajuan/profil.php';
+    }
+
+
+    public function applicantCv($params = []): void
+    {
+        $mitraId = MitraAuthMiddleware::currentMitraId();
+
+        $applicationId = filter_var(
+            $params['id'] ?? null,
+            FILTER_VALIDATE_INT
+        );
+
+        if (!$applicationId || $applicationId < 1) {
+            http_response_code(404);
+            exit('CV tidak ditemukan.');
+        }
+
+        $model = new PengajuanMitra();
+
+        try {
+            $profile = $model->getApplicantProfile(
+                $mitraId,
+                $applicationId
+            );
+
+            if (
+                !$profile ||
+                empty($profile['cv_path']) ||
+                !str_starts_with(
+                    (string) $profile['cv_path'],
+                    'uploads/cv/'
+                )
+            ) {
+                http_response_code(404);
+                exit('CV mahasiswa belum tersedia.');
+            }
+
+            $filePath = resolvePrivateStorageFile(
+                dirname(__DIR__, 3),
+                (string) $profile['cv_path'],
+                ['uploads/cv']
+            );
+
+            if ($filePath === null || !is_readable($filePath)) {
+                http_response_code(404);
+                exit('File CV tidak ditemukan.');
+            }
+
+            $finfo = new finfo(FILEINFO_MIME_TYPE);
+
+            if (
+                $finfo->file($filePath) !== 'application/pdf' ||
+                file_get_contents($filePath, false, null, 0, 5) !== '%PDF-'
+            ) {
+                http_response_code(415);
+                exit('Format CV tidak valid.');
+            }
+
+            $namaFile = basename(
+                (string) (
+                    $profile['cv_nama_asli'] ?: 'CV-Mahasiswa.pdf'
+                )
+            );
+
+            $namaFile = preg_replace(
+                '/[^A-Za-z0-9._-]+/',
+                '_',
+                $namaFile
+            ) ?: 'CV-Mahasiswa.pdf';
+
+            $download = ($_GET['download'] ?? '') === '1';
+
+            header('Content-Type: application/pdf');
+            header('Content-Length: ' . filesize($filePath));
+            header('X-Content-Type-Options: nosniff');
+            header(
+                'Content-Disposition: ' .
+                    ($download ? 'attachment' : 'inline') .
+                    '; filename="' . $namaFile . '"'
+            );
+
+            readfile($filePath);
+            exit;
+        } catch (PDOException $e) {
+            error_log('Gagal mengambil CV pelamar: ' . $e->getMessage());
+            http_response_code(500);
+            exit('CV belum dapat dibuka.');
+        }
     }
 }

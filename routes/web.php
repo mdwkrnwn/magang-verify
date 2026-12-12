@@ -500,7 +500,8 @@ $routes = [
     ],
     '/dashboard/mitra/pengaturan' => [
         'controller' => MitraPengaturanController::class,
-        'method' => 'index',
+        'method' => 'i
+        ndex',
     ],
 ];
 
@@ -1309,6 +1310,40 @@ function route(string $uri): ?array
         exit;
     }
 
+    // DETAIL PROFIL PELAMAR
+    if (preg_match(
+        '#^/dashboard/mitra/pengajuan/profil/(\d+)$#',
+        $path,
+        $matches
+    )) {
+        return [
+            'route' => [
+                'controller' => MitraPengajuanController::class,
+                'method' => 'applicantProfile',
+            ],
+            'params' => [
+                'id' => (int) $matches[1],
+            ],
+        ];
+    }
+
+    // CV PELAMAR
+    if (preg_match(
+        '#^/dashboard/mitra/pengajuan/cv/(\d+)$#',
+        $path,
+        $matches
+    )) {
+        return [
+            'route' => [
+                'controller' => MitraPengajuanController::class,
+                'method' => 'applicantCv',
+            ],
+            'params' => [
+                'id' => (int) $matches[1],
+            ],
+        ];
+    }
+
     if (preg_match('#^/dashboard/mitra/formasi/edit/(\d+)$#', $path, $matches)) {
         MitraAuthMiddleware::check();
 
@@ -1487,7 +1522,7 @@ function route(string $uri): ?array
         ];
     }
 
-/*
+    /*
 |--------------------------------------------------------------------------
 | Verifikasi Laporan Koordinator Magang
 |--------------------------------------------------------------------------
