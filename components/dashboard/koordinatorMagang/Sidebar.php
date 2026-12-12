@@ -1,13 +1,9 @@
-
 <?php
 $role = $_SESSION['user']['role'] ?? '';
 
 $roleLabels = [
-    'mahasiswa' => 'Mahasiswa',
     'dosen' => 'Dosen',
-    'tendik' => 'Tendik',
     'koordinator_magang' => 'Koordinator Magang',
-    'mitra' => 'Mitra',
 ];
 
 $roleLabel = $roleLabels[$role] ?? 'Pengguna';
@@ -41,13 +37,15 @@ $menuItems = [
         'label' => 'Verifikasi Laporan',
         'url' => url('/dashboard/koordinator-magang/verifikasi-laporan'),
         'key' => 'verifikasi-laporan',
-        'icon' => 'M9 12l2 2 4-4m5.5-3.5A9 9 0 1112 3',
+        // Icon dokumen dengan garis teks
+        'icon' => 'M4 4h16v16H4zM8 15l3-3 2 2 4-5M8 8h3',
     ],
     [
         'label' => 'Verifikasi Penilaian',
         'url' => url('/dashboard/koordinator-magang/penilaian'),
         'key' => 'penilaian',
-        'icon' => 'M9 12l2 2 4-4m5.5-3.5A9 9 0 1112 3',
+        // Icon clipboard dengan checklist
+        'icon' => 'M9 5H7a2 2 0 00-2 2v13a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 12l2 2 4-4M9 17h6',
     ],
     [
         'label' => 'Data Mitra',
