@@ -57,7 +57,7 @@ $scoreFields = [
     <?php include __DIR__ . '/../../../components/dashboard/shared/Header.php'; ?>
 
     <main class="min-h-screen pt-20 bg-slate-50 lg:ml-64">
-        <div class="max-w-5xl px-4 py-6 mx-auto sm:px-6 sm:py-8">
+        <div class="px-4 py-6 mx-auto max-w-8xl sm:px-6 sm:py-8">
 
             <!-- Back Button -->
             <a href="<?= e(url($backUrl)) ?>"
