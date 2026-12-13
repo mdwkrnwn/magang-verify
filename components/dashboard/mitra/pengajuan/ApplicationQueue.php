@@ -109,8 +109,18 @@ $formValues = is_array($formValues ?? null) ? $formValues : [];
 
                             <div class="flex items-start gap-3">
 
-                                <div class="flex items-center justify-center text-sm font-bold text-blue-700 h-11 w-11 shrink-0 rounded-xl bg-blue-50">
-                                    <?= e($initial) ?>
+                                <div class="overflow-hidden rounded-full h-11 w-11 shrink-0 bg-blue-50">
+                                    <?php if (!empty($item['foto_path'])): ?>
+                                        <img
+                                            src="<?= e(url('/dashboard/mitra/pengajuan/foto/' . $applicationId)) ?>"
+                                            alt="Foto <?= e($applicantName) ?>"
+                                            class="object-cover w-full h-full"
+                                            loading="lazy">
+                                    <?php else: ?>
+                                        <div class="flex items-center justify-center w-full h-full text-sm font-bold text-blue-700">
+                                            <?= e($initial) ?>
+                                        </div>
+                                    <?php endif; ?>
                                 </div>
 
                                 <div class="flex-1 min-w-0">

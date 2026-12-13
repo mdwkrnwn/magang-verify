@@ -15,7 +15,7 @@ class PengajuanMitra
             "SELECT p.id, p.status_pendaftaran, p.status_persetujuan_dosen,
                     p.status_respons_mitra, p.tanggal_pengajuan, p.catatan_dosen,
                     p.catatan_mitra, f.judul, f.tanggal_mulai, f.tanggal_selesai,
-                    prof.nim, prof.program_studi, u.name AS mahasiswa_nama,
+                    prof.nim, prof.program_studi,prof.foto_path, u.name AS mahasiswa_nama,
                     m.nama_perusahaan, docs.dokumen
              FROM pendaftaran_magang p
              INNER JOIN formasi_magang f ON f.id = p.formasi_id

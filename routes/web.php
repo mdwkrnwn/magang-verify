@@ -659,6 +659,17 @@ function route(string $uri): ?array
         ];
     }
 
+
+    if (preg_match('#^/dashboard/mitra/pengajuan/foto/([0-9]+)$#', $path, $matches)) {
+        return [
+            'route' => [
+                'controller' => MitraPengajuanController::class,
+                'method' => 'applicantPhoto',
+            ],
+            'params' => ['id' => $matches[1]],
+        ];
+    }
+
     if (preg_match('#^/mahasiswa/profil/foto/([^/]+)$#', $path, $matches)) {
         return [
             'route' => [

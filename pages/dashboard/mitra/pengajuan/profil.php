@@ -1,4 +1,3 @@
-
 <?php
 $base = url('/');
 $active = 'pengajuan';
@@ -26,6 +25,20 @@ $period = static function ($start, $end) use ($formatDate): string {
 
 $name = (string) ($profile['nama'] ?? 'Mahasiswa');
 $initial = strtoupper(substr(trim($name), 0, 1));
+
+$fotoPath = trim((string) ($profile['foto_path'] ?? ''));
+
+$fotoUrl = null;
+
+if (
+    preg_match(
+        '#^uploads/profil/([a-f0-9]{32}\.(?:jpg|png|webp))$#i',
+        $fotoPath,
+        $matches
+    )
+) {
+    $fotoUrl = url('/mahasiswa/profil/foto/' . rawurlencode($matches[1]));
+}
 ?>
 
 <!DOCTYPE html>
@@ -44,8 +57,7 @@ $initial = strtoupper(substr(trim($name), 0, 1));
             <!-- Tombol Kembali -->
             <a
                 href="<?= e(url('/dashboard/mitra/pengajuan')) ?>"
-                class="inline-flex items-center gap-2 mb-6 text-sm font-medium transition text-slate-600 hover:text-blue-600"
-            >
+                class="inline-flex items-center gap-2 mb-6 text-sm font-medium transition text-slate-600 hover:text-blue-600">
                 <svg
                     class="w-4 h-4"
                     viewBox="0 0 24 24"
@@ -53,8 +65,7 @@ $initial = strtoupper(substr(trim($name), 0, 1));
                     stroke="currentColor"
                     stroke-width="1.8"
                     stroke-linecap="round"
-                    stroke-linejoin="round"
-                >
+                    stroke-linejoin="round">
                     <path d="M19 12H5" />
                     <path d="M12 19l-7-7 7-7" />
                 </svg>
@@ -69,8 +80,25 @@ $initial = strtoupper(substr(trim($name), 0, 1));
 
                     <div class="flex flex-col gap-5 sm:flex-row sm:items-center">
 
-                        <div class="flex items-center justify-center w-20 h-20 text-3xl font-bold text-blue-700 bg-blue-100 shrink-0 rounded-2xl">
-                            <?= e($initial) ?>
+                        <!-- Foto Profil Mahasiswa -->
+                        <div class="w-20 h-20 overflow-hidden bg-blue-100 rounded-full shrink-0">
+
+                            <?php if ($fotoUrl !== null): ?>
+
+                                <img
+                                    src="<?= e($fotoUrl) ?>"
+                                    alt="Foto profil <?= e($name) ?>"
+                                    class="object-cover w-full h-full"
+                                    loading="lazy">
+
+                            <?php else: ?>
+
+                                <div class="flex items-center justify-center w-full h-full text-3xl font-bold text-blue-700">
+                                    <?= e($initial) ?>
+                                </div>
+
+                            <?php endif; ?>
+
                         </div>
 
                         <div class="flex-1 min-w-0">
@@ -105,8 +133,7 @@ $initial = strtoupper(substr(trim($name), 0, 1));
                                 href="<?= e(url('/dashboard/mitra/pengajuan/cv/' . (int) ($profile['application_id'] ?? 0))) ?>"
                                 target="_blank"
                                 rel="noopener noreferrer"
-                                class="inline-flex items-center justify-center gap-2 rounded-lg bg-blue-600 px-4 py-2.5 text-sm font-semibold text-white transition hover:bg-blue-700"
-                            >
+                                class="inline-flex items-center justify-center gap-2 rounded-lg bg-blue-600 px-4 py-2.5 text-sm font-semibold text-white transition hover:bg-blue-700">
                                 <svg
                                     class="w-4 h-4"
                                     viewBox="0 0 24 24"
@@ -114,8 +141,7 @@ $initial = strtoupper(substr(trim($name), 0, 1));
                                     stroke="currentColor"
                                     stroke-width="1.8"
                                     stroke-linecap="round"
-                                    stroke-linejoin="round"
-                                >
+                                    stroke-linejoin="round">
                                     <path d="M12 3v12" />
                                     <path d="m7 10 5 5 5-5" />
                                     <path d="M4 17v3h16v-3" />
@@ -156,8 +182,7 @@ $initial = strtoupper(substr(trim($name), 0, 1));
                                     stroke="currentColor"
                                     stroke-width="1.8"
                                     stroke-linecap="round"
-                                    stroke-linejoin="round"
-                                >
+                                    stroke-linejoin="round">
                                     <rect x="3" y="5" width="18" height="14" rx="2" />
                                     <path d="m3 7 9 6 9-6" />
                                 </svg>
@@ -186,8 +211,7 @@ $initial = strtoupper(substr(trim($name), 0, 1));
                                     stroke="currentColor"
                                     stroke-width="1.8"
                                     stroke-linecap="round"
-                                    stroke-linejoin="round"
-                                >
+                                    stroke-linejoin="round">
                                     <path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72c.12.96.36 1.9.72 2.8a2 2 0 0 1-.45 2.11L8.1 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45c.9.36 1.84.6 2.8.72A2 2 0 0 1 22 16.92z" />
                                 </svg>
                             </div>
@@ -211,8 +235,7 @@ $initial = strtoupper(substr(trim($name), 0, 1));
                                 <svg
                                     class="w-5 h-5"
                                     viewBox="0 0 24 24"
-                                    fill="currentColor"
-                                >
+                                    fill="currentColor">
                                     <path d="M12 .9a11.1 11.1 0 0 0-3.51 21.63c.55.1.76-.24.76-.53v-2.05c-3.1.68-3.76-1.32-3.76-1.32-.5-1.3-1.23-1.65-1.23-1.65-1.01-.69.08-.68.08-.68 1.12.08 1.71 1.15 1.71 1.15 1 .1.76 2.02 3.37 1.52.1-.72.39-1.21.71-1.49-2.48-.28-5.09-1.24-5.09-5.52 0-1.22.44-2.22 1.15-3-.12-.28-.5-1.42.11-2.96 0 0 .94-.3 3.05 1.14a10.6 10.6 0 0 1 5.55 0c2.11-1.44 3.05-1.14 3.05-1.14.61 1.54.23 2.68.11 2.96.72.78 1.15 1.78 1.15 3 0 4.29-2.62 5.24-5.11 5.52.4.35.76 1.02.76 2.06V22c0 .29.2.63.77.52A11.1 11.1 0 0 0 12 .9z" />
                                 </svg>
                             </div>
@@ -228,8 +251,7 @@ $initial = strtoupper(substr(trim($name), 0, 1));
                                         href="<?= e((string) $profile['github_url']) ?>"
                                         target="_blank"
                                         rel="noopener noreferrer"
-                                        class="inline-flex items-center gap-1 mt-1 text-sm font-medium text-blue-600 hover:text-blue-700"
-                                    >
+                                        class="inline-flex items-center gap-1 mt-1 text-sm font-medium text-blue-600 hover:text-blue-700">
                                         Lihat GitHub
 
                                         <svg
@@ -239,8 +261,7 @@ $initial = strtoupper(substr(trim($name), 0, 1));
                                             stroke="currentColor"
                                             stroke-width="1.8"
                                             stroke-linecap="round"
-                                            stroke-linejoin="round"
-                                        >
+                                            stroke-linejoin="round">
                                             <path d="M7 17 17 7" />
                                             <path d="M7 7h10v10" />
                                         </svg>
@@ -264,8 +285,7 @@ $initial = strtoupper(substr(trim($name), 0, 1));
                                 <svg
                                     class="w-5 h-5"
                                     viewBox="0 0 24 24"
-                                    fill="currentColor"
-                                >
+                                    fill="currentColor">
                                     <path d="M20.45 2H3.55A1.55 1.55 0 0 0 2 3.55v16.9A1.55 1.55 0 0 0 3.55 22h16.9A1.55 1.55 0 0 0 22 20.45V3.55A1.55 1.55 0 0 0 20.45 2ZM8 18H5V9h3v9ZM6.5 7.75A1.75 1.75 0 1 1 6.5 4.25a1.75 1.75 0 0 1 0 3.5ZM19 18h-3v-4.4c0-1.05-.02-2.4-1.47-2.4-1.47 0-1.7 1.15-1.7 2.32V18h-3V9h2.88v1.23h.04c.4-.7 1.38-1.45 2.84-1.45 3.04 0 3.61 2 3.61 4.6V18Z" />
                                 </svg>
                             </div>
@@ -281,8 +301,7 @@ $initial = strtoupper(substr(trim($name), 0, 1));
                                         href="<?= e((string) $profile['linkedin_url']) ?>"
                                         target="_blank"
                                         rel="noopener noreferrer"
-                                        class="inline-flex items-center gap-1 mt-1 text-sm font-medium text-blue-600 hover:text-blue-700"
-                                    >
+                                        class="inline-flex items-center gap-1 mt-1 text-sm font-medium text-blue-600 hover:text-blue-700">
                                         Lihat LinkedIn
 
                                         <svg
@@ -292,8 +311,7 @@ $initial = strtoupper(substr(trim($name), 0, 1));
                                             stroke="currentColor"
                                             stroke-width="1.8"
                                             stroke-linecap="round"
-                                            stroke-linejoin="round"
-                                        >
+                                            stroke-linejoin="round">
                                             <path d="M7 17 17 7" />
                                             <path d="M7 7h10v10" />
                                         </svg>
@@ -321,8 +339,7 @@ $initial = strtoupper(substr(trim($name), 0, 1));
                                     stroke="currentColor"
                                     stroke-width="1.8"
                                     stroke-linecap="round"
-                                    stroke-linejoin="round"
-                                >
+                                    stroke-linejoin="round">
                                     <circle cx="12" cy="12" r="10" />
                                     <path d="M2 12h20" />
                                     <path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z" />
@@ -340,8 +357,7 @@ $initial = strtoupper(substr(trim($name), 0, 1));
                                         href="<?= e((string) $profile['portfolio_url']) ?>"
                                         target="_blank"
                                         rel="noopener noreferrer"
-                                        class="inline-flex items-center gap-1 mt-1 text-sm font-medium text-blue-600 hover:text-blue-700"
-                                    >
+                                        class="inline-flex items-center gap-1 mt-1 text-sm font-medium text-blue-600 hover:text-blue-700">
                                         Lihat Portofolio
 
                                         <svg
@@ -351,8 +367,7 @@ $initial = strtoupper(substr(trim($name), 0, 1));
                                             stroke="currentColor"
                                             stroke-width="1.8"
                                             stroke-linecap="round"
-                                            stroke-linejoin="round"
-                                        >
+                                            stroke-linejoin="round">
                                             <path d="M7 17 17 7" />
                                             <path d="M7 7h10v10" />
                                         </svg>
@@ -380,8 +395,7 @@ $initial = strtoupper(substr(trim($name), 0, 1));
                                     stroke="currentColor"
                                     stroke-width="1.8"
                                     stroke-linecap="round"
-                                    stroke-linejoin="round"
-                                >
+                                    stroke-linejoin="round">
                                     <path d="M20 10c0 5-8 12-8 12S4 15 4 10a8 8 0 1 1 16 0Z" />
                                     <circle cx="12" cy="10" r="2.5" />
                                 </svg>
@@ -598,8 +612,7 @@ $initial = strtoupper(substr(trim($name), 0, 1));
                                                 href="<?= e((string) $project[$field]) ?>"
                                                 target="_blank"
                                                 rel="noopener noreferrer"
-                                                class="inline-flex items-center gap-1.5 font-medium text-blue-600 transition hover:text-blue-700"
-                                            >
+                                                class="inline-flex items-center gap-1.5 font-medium text-blue-600 transition hover:text-blue-700">
                                                 <?= e($label) ?>
 
                                                 <svg
@@ -609,8 +622,7 @@ $initial = strtoupper(substr(trim($name), 0, 1));
                                                     stroke="currentColor"
                                                     stroke-width="1.8"
                                                     stroke-linecap="round"
-                                                    stroke-linejoin="round"
-                                                >
+                                                    stroke-linejoin="round">
                                                     <path d="M7 17L17 7" />
                                                     <path d="M7 7h10v10" />
                                                 </svg>
@@ -644,8 +656,7 @@ $initial = strtoupper(substr(trim($name), 0, 1));
                                                         stroke="currentColor"
                                                         stroke-width="1.7"
                                                         stroke-linecap="round"
-                                                        stroke-linejoin="round"
-                                                    >
+                                                        stroke-linejoin="round">
                                                         <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z" />
                                                         <path d="M14 2v6h6" />
                                                         <path d="M8 13h8M8 17h5" />
@@ -757,8 +768,7 @@ $initial = strtoupper(substr(trim($name), 0, 1));
                                         href="<?= e((string) $certificate['tautan']) ?>"
                                         target="_blank"
                                         rel="noopener noreferrer"
-                                        class="mt-3 inline-flex items-center gap-1.5 text-sm font-medium text-blue-600 transition hover:text-blue-700"
-                                    >
+                                        class="mt-3 inline-flex items-center gap-1.5 text-sm font-medium text-blue-600 transition hover:text-blue-700">
                                         Lihat tautan sertifikat
 
                                         <svg
@@ -768,8 +778,7 @@ $initial = strtoupper(substr(trim($name), 0, 1));
                                             stroke="currentColor"
                                             stroke-width="1.8"
                                             stroke-linecap="round"
-                                            stroke-linejoin="round"
-                                        >
+                                            stroke-linejoin="round">
                                             <path d="M7 17L17 7" />
                                             <path d="M7 7h10v10" />
                                         </svg>
@@ -797,4 +806,5 @@ $initial = strtoupper(substr(trim($name), 0, 1));
     </main>
 
 </body>
+
 </html>

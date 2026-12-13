@@ -189,4 +189,81 @@ class MitraPengajuanController
             exit('CV belum dapat dibuka.');
         }
     }
+    public function applicantPhoto($params = []): never
+    {
+        $applicationId = (int) ($params['id'] ?? 0);
+
+        if ($applicationId <= 0) {
+            http_response_code(404);
+            exit('Foto mahasiswa tidak ditemukan.');
+        }
+
+        $mitraId = MitraAuthMiddleware::currentMitraId();
+
+        $pengajuanModel = new PengajuanMitra();
+
+        $profile = $pengajuanModel->getApplicantProfile(
+            $mitraId,
+            $applicationId
+        );
+
+        if (!$profile || empty($profile['foto_path'])) {
+            http_response_code(404);
+            exit('Foto mahasiswa tidak ditemukan.');
+        }
+
+        $fotoPath = (string) $profile['foto_path'];
+
+        if (
+            !preg_match(
+                '#^uploads/profil/([a-f0-9]{32}\.(?:jpg|png|webp))$#',
+                $fotoPath,
+                $matches
+            )
+        ) {
+            http_response_code(404);
+            exit('Foto mahasiswa tidak ditemukan.');
+        }
+
+        $filePath = resolvePrivateStorageFile(
+            dirname(__DIR__, 3),
+            $fotoPath,
+            ['uploads/profil']
+        );
+
+        if ($filePath === null || !is_readable($filePath)) {
+            http_response_code(404);
+            exit('Foto mahasiswa tidak ditemukan.');
+        }
+
+        $mime = (new finfo(FILEINFO_MIME_TYPE))->file($filePath);
+
+        $expectedMime = match ($matches[1] ? pathinfo($matches[1], PATHINFO_EXTENSION) : '') {
+            'jpg' => 'image/jpeg',
+            'png' => 'image/png',
+            'webp' => 'image/webp',
+            default => null,
+        };
+
+        if (
+            $expectedMime === null ||
+            $mime !== $expectedMime ||
+            @getimagesize($filePath) === false
+        ) {
+            http_response_code(415);
+            exit('Foto mahasiswa tidak valid.');
+        }
+
+        while (ob_get_level() > 0) {
+            ob_end_clean();
+        }
+
+        header('Content-Type: ' . $mime);
+        header('Content-Length: ' . (string) filesize($filePath));
+        header('Cache-Control: private, no-store');
+        header('X-Content-Type-Options: nosniff');
+
+        readfile($filePath);
+        exit;
+    }
 }
