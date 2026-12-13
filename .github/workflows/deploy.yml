@@ -1,18 +1,48 @@
-name: Sync on DOM Cloud
-'on':
-  workflow_dispatch: {}
+
+name: Deploy VerifyMagang to VPS
+
+on:
   push:
     branches:
       - main
-      - master
+
+permissions:
+  contents: read
+
 jobs:
-  build:
+  deploy:
+    name: Deploy to VPS
     runs-on: ubuntu-latest
+
     steps:
-      - name: Invoke deployment hook
-        uses: distributhor/workflow-webhook@v3
-        env:
-          webhook_url: https://my.domcloud.co/api/githubdeploy
-          webhook_secret: ${{ secrets.WEBHOOK_SECRET }}
-          webhook_auth: ${{ secrets.WEBHOOK_AUTH }}
-          data: '{"commands":["git pull","restart"]}'
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Prepare deployment archive
+        run: |
+          tar -czf release.tar.gz \
+            --exclude=.git \
+            --exclude=.env \
+            --exclude=vendor \
+            --exclude=storage \
+            --exclude=uploads \
+            .
+
+      - name: Upload archive to VPS
+        uses: appleboy/scp-action@v1
+        with:
+          host: ${{ secrets.VPS_HOST }}
+          username: ${{ secrets.VPS_USER }}
+          key: ${{ secrets.VPS_SSH_KEY }}
+          source: release.tar.gz
+          target: /home/VerifyMagang/deploy/
+
+      - name: Execute deployment on VPS
+        uses: appleboy/ssh-action@v1
+        with:
+          host: ${{ secrets.VPS_HOST }}
+          username: ${{ secrets.VPS_USER }}
+          key: ${{ secrets.VPS_SSH_KEY }}
+          script: |
+            bash /home/VerifyMagang/deploy/deploy.sh /home/VerifyMagang/deploy/release.tar.gz
+            rm -f /home/VerifyMagang/deploy/release.tar.gz

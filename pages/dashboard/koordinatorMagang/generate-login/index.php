@@ -161,9 +161,6 @@ $base = url('/');
                                         </span>
                                     </button>
                                 </div>
-                                <p class="mt-2 text-xs text-blue-700">
-                                    Link hanya berlaku selama 15 menit dan hanya dapat digunakan satu kali.
-                                </p>
                             </div>
                         <?php endif; ?>
                     </div>
@@ -578,54 +575,82 @@ $base = url('/');
     </main>
 
     <!-- SCRIPT -->
-    <script>
-        function copyGeneratedLink() {
-            const input = document.getElementById('generated-link');
-            const buttonText = document.getElementById('copy-button-text');
+  <script>
 
-            if (!input) return;
-
-            navigator.clipboard.writeText(input.value)
-                .then(() => {
-                    if (buttonText) {
-                        buttonText.textContent = 'Berhasil disalin!';
-
-                        setTimeout(() => {
-                            buttonText.textContent = 'Salin Link';
-                        }, 2000);
-                    }
-                })
-                .catch(() => {
-                    input.select();
-                    document.execCommand('copy');
-
-                    if (buttonText) {
-                        buttonText.textContent = 'Berhasil disalin!';
-
-                        setTimeout(() => {
-                            buttonText.textContent = 'Salin Link';
-                        }, 2000);
-                    }
-                });
+async function copyText(text) {
+    try {
+        if (navigator.clipboard && window.isSecureContext) {
+            await navigator.clipboard.writeText(text);
+            return true;
         }
 
-        async function copyAccessLink(button, link) {
-            try {
-                await navigator.clipboard.writeText(link);
+        // Fallback untuk HTTP
+        const textarea = document.createElement('textarea');
+        textarea.value = text;
+        textarea.style.position = 'fixed';
+        textarea.style.opacity = '0';
+        textarea.style.pointerEvents = 'none';
 
-                const originalText = button.innerText;
-                button.innerText = 'Tersalin!';
-                button.classList.add('bg-green-100', 'text-green-700');
+        document.body.appendChild(textarea);
+        textarea.focus();
+        textarea.select();
+        textarea.setSelectionRange(0, textarea.value.length);
 
-                setTimeout(() => {
-                    button.innerText = originalText;
-                    button.classList.remove('bg-green-100', 'text-green-700');
-                }, 1500);
+        const success = document.execCommand('copy');
+        document.body.removeChild(textarea);
 
-            } catch (error) {
-                alert('Gagal menyalin link. Silakan salin secara manual.');
-            }
+        if (!success) {
+            throw new Error('Gagal menyalin teks');
         }
-    </script>
+
+        return true;
+    } catch (error) {
+        console.error('Gagal menyalin:', error);
+        return false;
+    }
+}
+
+// Salin link hasil generate
+async function copyGeneratedLink() {
+    const input = document.getElementById('generated-link');
+    const buttonText = document.getElementById('copy-button-text');
+
+    if (!input) return;
+
+    const success = await copyText(input.value);
+
+    if (success) {
+        if (buttonText) {
+            buttonText.textContent = 'Berhasil disalin!';
+
+            setTimeout(() => {
+                buttonText.textContent = 'Salin Link';
+            }, 2000);
+        }
+    } else {
+        alert('Gagal menyalin link. Silakan salin secara manual.');
+    }
+}
+
+// Salin link dari tabel mitra
+async function copyAccessLink(button, link) {
+    const success = await copyText(link);
+
+    if (success) {
+        const originalText = button.innerText;
+
+        button.innerText = 'Tersalin!';
+        button.classList.add('bg-green-100', 'text-green-700');
+
+        setTimeout(() => {
+            button.innerText = originalText;
+            button.classList.remove('bg-green-100', 'text-green-700');
+        }, 1500);
+    } else {
+        alert('Gagal menyalin link. Silakan salin secara manual.');
+    }
+}
+
+  </script>
 </body>
 </html>
