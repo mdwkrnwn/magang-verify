@@ -43,32 +43,6 @@ $base = url('/');
                         </p>
                     </div>
 
-                    <!-- DURASI LINK -->
-                    <!-- <div class="flex items-center gap-2 px-4 py-3 bg-white border shadow-sm border-slate-200 rounded-xl shrink-0">
-
-                        <div class="flex items-center justify-center w-10 h-10 text-blue-600 bg-blue-100 rounded-xl">
-                            <svg xmlns="http://www.w3.org/2000/svg"
-                                class="w-5 h-5"
-                                fill="none"
-                                viewBox="0 0 24 24"
-                                stroke="currentColor">
-                                <path stroke-linecap="round"
-                                    stroke-linejoin="round"
-                                    stroke-width="2"
-                                    d="M12 15v2m-7-3V7a7 7 0 1 1 14 0v7m-14 0h14a2 2 0 0 1 2 2v3a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-3a2 2 0 0 1 2-2z" />
-                            </svg>
-                        </div>
-
-                        <div>
-                            <p class="text-xs text-slate-500">
-                                Masa berlaku link
-                            </p>
-                            <p class="font-semibold text-slate-800">
-                                15 menit
-                            </p>
-                        </div>
-
-                    </div> -->
                 </div>
 
                 <!-- ALERT ERROR -->
