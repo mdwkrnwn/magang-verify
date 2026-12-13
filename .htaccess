@@ -10,7 +10,7 @@
 
 RewriteEngine On
 
-RewriteBase /magang-verify
+RewriteBase /verify-magang
 
 RewriteCond %{REQUEST_FILENAME} !-f
 RewriteCond %{REQUEST_FILENAME} !-d

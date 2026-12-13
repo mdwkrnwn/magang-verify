@@ -5,7 +5,7 @@ require_once __DIR__ . '/debug.php';
 date_default_timezone_set('Asia/Jakarta');
 
 if (!defined('APP_URL')) {
-    define('APP_URL', '/magang-verify');
+    define('APP_URL', '/verify-magang');
 }
 
 /*
