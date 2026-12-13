@@ -194,8 +194,10 @@ class Logbook
                       )";
             $params['user_id'] = $identityId;
         } elseif ($role === 'koordinator_magang') {
+            // Detail tetap dapat dibuka setelah Koordinator menyetujui logbook,
+            // karena proses verifikasi mengarahkan kembali ke halaman detail yang sama.
             $sql .= " AND (
-                lm.status = 'menunggu_verifikasi'
+                lm.status IN ('menunggu_verifikasi', 'disetujui')
                 OR EXISTS (
                     SELECT 1
                     FROM logbook_harian attendance_day
@@ -1416,7 +1418,7 @@ class Logbook
                 && $row['tahap'] !== 'dosen'
                 && in_array($row['week_status'], ['menunggu_mitra', 'menunggu_dosen', 'disetujui'], true),
             'dosen' => (int) ($row['dosen_user_id'] ?? 0) === $identityId
-                && in_array($row['week_status'], ['menunggu_dosen', 'disetujui'], true),
+                && in_array($row['week_status'], ['menunggu_dosen', 'menunggu_verifikasi', 'disetujui'], true),
             'tendik', 'koordinator_magang' => false,
             default => false,
         };

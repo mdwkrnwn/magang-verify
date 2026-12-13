@@ -16,15 +16,129 @@ class PenilaianMagang
         'nilai_keterampilan',
     ];
 
-    /** Pindahkan penempatan ke antrean penilaian setelah tanggal selesai terlewati. */
+    /**
+     * Memeriksa seluruh syarat sebelum penempatan boleh masuk tahap penilaian.
+     * Syarat: periode berakhir, seluruh logbook mingguan lengkap/disetujui
+     * dengan tiga tanda tangan sah, seluruh laporan mingguan terverifikasi,
+     * dan laporan akhir terverifikasi.
+     */
+    private function isPlacementEligibleForAssessment(int $placementId): bool
+    {
+        global $pdo;
+
+        $placementStmt = $pdo->prepare(
+            'SELECT id, tanggal_mulai, tanggal_selesai
+             FROM penempatan_magang
+             WHERE id = :id AND tanggal_selesai <= CURRENT_DATE'
+        );
+        $placementStmt->execute(['id' => $placementId]);
+        $placement = $placementStmt->fetch(PDO::FETCH_ASSOC);
+        if (!$placement) {
+            return false;
+        }
+
+        // Hitung minggu wajib menggunakan aturan periode yang sama dengan laporan.
+        $start = new DateTimeImmutable((string) $placement['tanggal_mulai']);
+        $end = new DateTimeImmutable((string) $placement['tanggal_selesai']);
+        if ($start > $end) return false;
+        $requiredWeeks = [];
+        $weekNumber = 1;
+        while ($start <= $end) {
+            $requiredWeeks[] = $weekNumber++;
+            $weekEnd = $weekNumber === 2
+                ? $start->modify('sunday this week')
+                : $start->modify('+6 days');
+            if ($weekEnd > $end) $weekEnd = $end;
+            $start = $weekEnd->modify('+1 day');
+        }
+        if ($requiredWeeks === []) return false;
+
+        // Setiap minggu logbook harus ada, minimal 5 hari terisi, disetujui,
+        // dan memiliki tanda tangan sah pada revisi terkini.
+        $logbookStmt = $pdo->prepare(
+            "SELECT lm.minggu_ke, lm.status,
+                    COUNT(DISTINCT lh.tanggal) FILTER (
+                        WHERE lh.tanggal BETWEEN lm.tanggal_mulai AND lm.tanggal_selesai
+                    ) AS hari_terisi,
+                    lr.id AS revisi_id,
+                    lr.snapshot_hash,
+                    COUNT(DISTINCT ltt.tahap) FILTER (
+                        WHERE ltt.keputusan = 'disetujui'
+                          AND NULLIF(ltt.signature_hash, '') IS NOT NULL
+                          AND ltt.snapshot_hash = lr.snapshot_hash
+                          AND ltt.tahap IN ('mahasiswa', 'mitra', 'dosen')
+                    ) AS tanda_tangan_sah
+             FROM logbook_mingguan lm
+             LEFT JOIN logbook_harian lh ON lh.logbook_id = lm.id
+             LEFT JOIN logbook_revisi lr
+               ON lr.logbook_id = lm.id AND lr.nomor_versi = lm.versi_terkini
+             LEFT JOIN logbook_tanda_tangan ltt ON ltt.revisi_id = lr.id
+             WHERE lm.penempatan_id = :placement_id
+             GROUP BY lm.id, lr.id, lr.snapshot_hash"
+        );
+        $logbookStmt->execute(['placement_id' => $placementId]);
+        $logbooks = [];
+        foreach ($logbookStmt->fetchAll(PDO::FETCH_ASSOC) as $week) {
+            $logbooks[(int) $week['minggu_ke']] = $week;
+        }
+        foreach ($requiredWeeks as $week) {
+            $item = $logbooks[$week] ?? null;
+            if (!$item
+                || $item['status'] !== 'disetujui'
+                || (int) $item['hari_terisi'] < 5
+                || (int) $item['tanda_tangan_sah'] !== 3
+                || empty($item['snapshot_hash'])) {
+                return false;
+            }
+        }
+
+        // Setiap laporan mingguan wajib terverifikasi dan laporan akhir wajib ada.
+        $reportStmt = $pdo->prepare(
+            "SELECT jenis_laporan, minggu_ke, status
+             FROM laporan_magang
+             WHERE penempatan_id = :placement_id"
+        );
+        $reportStmt->execute(['placement_id' => $placementId]);
+        $weekly = [];
+        $finalVerified = false;
+        foreach ($reportStmt->fetchAll(PDO::FETCH_ASSOC) as $report) {
+            if ($report['jenis_laporan'] === 'laporan_mingguan') {
+                $weekly[(int) $report['minggu_ke']] = $report['status'];
+            } elseif ($report['jenis_laporan'] === 'laporan_akhir') {
+                $finalVerified = $report['status'] === 'terverifikasi';
+            }
+        }
+        foreach ($requiredWeeks as $week) {
+            if (($weekly[$week] ?? null) !== 'terverifikasi') return false;
+        }
+
+        return $finalVerified;
+    }
+
+    /** Pindahkan penempatan ke antrean hanya jika semua kewajiban selesai. */
     public function syncExpiredPlacements(): int
     {
         global $pdo;
-        $stmt = $pdo->prepare("UPDATE penempatan_magang
-            SET status = 'menunggu_penilaian', updated_at = CURRENT_TIMESTAMP
-            WHERE status = 'berlangsung' AND tanggal_selesai < CURRENT_DATE");
-        $stmt->execute();
-        return $stmt->rowCount();
+        $candidates = $pdo->query(
+            "SELECT id FROM penempatan_magang
+             WHERE status = 'berlangsung' AND tanggal_selesai <= CURRENT_DATE
+             ORDER BY id"
+        )->fetchAll(PDO::FETCH_COLUMN);
+
+        $updated = 0;
+        foreach ($candidates as $candidateId) {
+            $placementId = (int) $candidateId;
+            if (!$this->isPlacementEligibleForAssessment($placementId)) continue;
+            $stmt = $pdo->prepare(
+                "UPDATE penempatan_magang
+                 SET status = 'menunggu_penilaian', updated_at = CURRENT_TIMESTAMP
+                 WHERE id = :id AND status = 'berlangsung'
+                   AND tanggal_selesai <= CURRENT_DATE"
+            );
+            $stmt->execute(['id' => $placementId]);
+            $updated += $stmt->rowCount();
+        }
+        return $updated;
     }
 
     /** Antrean penilaian yang diajukan Dosen/Mitra untuk diperiksa Koordinator. */
@@ -127,12 +241,13 @@ class PenilaianMagang
         try {
             $stmt = $pdo->prepare("SELECT n.id, n.penempatan_id, n.peran_penilai, n.status,
                     pm.pendaftaran_id, pm.status AS status_penempatan,
+                    p.proses_magang_id,
                     prof.user_id AS mahasiswa_user_id
                 FROM penilaian_magang n
                 JOIN penempatan_magang pm ON pm.id = n.penempatan_id
                 JOIN pendaftaran_magang p ON p.id = pm.pendaftaran_id
                 JOIN profil_mahasiswa prof ON prof.id = p.mahasiswa_id
-                WHERE n.id = :id FOR UPDATE OF n, pm");
+                WHERE n.id = :id FOR UPDATE OF n, pm, p");
             $stmt->execute(['id' => $assessmentId]);
             $assessment = $stmt->fetch(PDO::FETCH_ASSOC);
             if (!$assessment) {
@@ -141,8 +256,9 @@ class PenilaianMagang
             if (!in_array($assessment['status'], ['diajukan', 'perlu_revisi'], true)) {
                 throw new RuntimeException('Penilaian ini sudah diproses atau belum diajukan.');
             }
-            if ($assessment['status_penempatan'] !== 'menunggu_penilaian') {
-                throw new RuntimeException('Penempatan belum berada pada tahap penilaian.');
+            if ($assessment['status_penempatan'] !== 'menunggu_penilaian'
+                || !$this->isPlacementEligibleForAssessment((int) $assessment['penempatan_id'])) {
+                throw new RuntimeException('Penilaian belum dapat disetujui karena persyaratan penyelesaian magang belum terpenuhi.');
             }
 
             $update = $pdo->prepare("UPDATE penilaian_magang SET status = :status,
@@ -159,9 +275,32 @@ class PenilaianMagang
             $bothApproved = (int) $approved->fetchColumn() === 2;
 
             if ($bothApproved) {
-                $finish = $pdo->prepare("UPDATE penempatan_magang SET status = 'selesai', updated_at = CURRENT_TIMESTAMP
+                // Tutup penempatan setelah penilaian Dosen dan Mitra sama-sama disetujui.
+                $finish = $pdo->prepare("UPDATE penempatan_magang
+                    SET status = 'selesai', updated_at = CURRENT_TIMESTAMP
                     WHERE id = :id AND status = 'menunggu_penilaian'");
                 $finish->execute(['id' => (int) $assessment['penempatan_id']]);
+
+                // Sinkronkan status pengajuan agar tidak lagi terdeteksi sebagai
+                // pengajuan aktif ketika mahasiswa ingin mendaftar formasi lain.
+                $finishApplication = $pdo->prepare("UPDATE pendaftaran_magang
+                    SET status_pendaftaran = 'selesai',
+                        tanggal_selesai_proses = CURRENT_TIMESTAMP,
+                        updated_at = CURRENT_TIMESTAMP
+                    WHERE id = :id AND status_pendaftaran = 'diterima'");
+                $finishApplication->execute([
+                    'id' => (int) $assessment['pendaftaran_id'],
+                ]);
+
+                // Akhiri proses magang mahasiswa agar tidak tertinggal berstatus aktif.
+                if (!empty($assessment['proses_magang_id'])) {
+                    $finishProcess = $pdo->prepare("UPDATE proses_magang
+                        SET status = 'selesai', updated_at = CURRENT_TIMESTAMP
+                        WHERE id = :id AND status = 'aktif'");
+                    $finishProcess->execute([
+                        'id' => (int) $assessment['proses_magang_id'],
+                    ]);
+                }
 
                 // Unique(pendaftaran_id) menjamin pengalaman otomatis tidak terduplikasi.
                 $experience = $pdo->prepare("INSERT INTO pengalaman
@@ -275,7 +414,16 @@ class PenilaianMagang
             'assessment_identity_id' => $identityId,
             'role' => $role,
         ]);
-        return $stmt->fetchAll(PDO::FETCH_ASSOC);
+        $assignments = $stmt->fetchAll(PDO::FETCH_ASSOC);
+
+        // Jangan tampilkan penempatan lama yang statusnya telanjur masuk antrean
+        // tetapi syarat kelayakannya belum terpenuhi.
+        return array_values(array_filter(
+            $assignments,
+            fn(array $row): bool => $this->isPlacementEligibleForAssessment(
+                (int) $row['penempatan_id']
+            )
+        ));
     }
 
     public function save(
@@ -349,8 +497,11 @@ class PenilaianMagang
             if (!$placement) {
                 throw new RuntimeException('Penempatan tidak ditemukan atau bukan dalam kewenangan Anda.');
             }
-            if (!in_array($placement['status'], ['menunggu_penilaian', 'selesai'], true)) {
-                throw new RuntimeException('Penilaian hanya tersedia setelah penempatan memasuki tahap menunggu penilaian atau selesai.');
+            if (!in_array($placement['status'], ['menunggu_penilaian', 'selesai'], true)
+                || !$this->isPlacementEligibleForAssessment($placementId)) {
+                throw new RuntimeException(
+                    'Penilaian belum dapat dilakukan. Pastikan periode magang telah berakhir, seluruh logbook lengkap dan disetujui, seluruh laporan mingguan terverifikasi, serta laporan akhir terverifikasi.'
+                );
             }
 
             $identityColumn = $role === 'dosen' ? 'penilai_id' : 'penilai_mitra_id';
