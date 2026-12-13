@@ -20,13 +20,13 @@ jobs:
 
       - name: Prepare deployment archive
         run: |
-          tar -czf release.tar.gz \
+          tar -czf "$RUNNER_TEMP/release.tar.gz" \
             --exclude=.git \
             --exclude=.env \
             --exclude=vendor \
             --exclude=storage \
             --exclude=uploads \
-            .
+            -C "$GITHUB_WORKSPACE" .
 
       - name: Upload archive to VPS
         uses: appleboy/scp-action@v1
@@ -34,7 +34,7 @@ jobs:
           host: ${{ secrets.VPS_HOST }}
           username: ${{ secrets.VPS_USER }}
           key: ${{ secrets.VPS_SSH_KEY }}
-          source: release.tar.gz
+          source: ${{ runner.temp }}/release.tar.gz
           target: /home/VerifyMagang/deploy/
 
       - name: Execute deployment on VPS
