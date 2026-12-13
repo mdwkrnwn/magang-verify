@@ -36,6 +36,7 @@ jobs:
           key: ${{ secrets.VPS_SSH_KEY }}
           source: ${{ runner.temp }}/release.tar.gz
           target: /home/VerifyMagang/deploy/
+          strip_components: 4
 
       - name: Execute deployment on VPS
         uses: appleboy/ssh-action@v1
@@ -44,5 +45,8 @@ jobs:
           username: ${{ secrets.VPS_USER }}
           key: ${{ secrets.VPS_SSH_KEY }}
           script: |
+            set -Eeuo pipefail
+
             bash /home/VerifyMagang/deploy/deploy.sh /home/VerifyMagang/deploy/release.tar.gz
+
             rm -f /home/VerifyMagang/deploy/release.tar.gz
