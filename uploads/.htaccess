@@ -1,2 +1,9 @@
 Options -Indexes
-Require all denied
+
+# Izinkan akses file upload
+Require all granted
+
+# Blokir eksekusi file PHP
+<FilesMatch "\.(php|phtml|phar|php[0-9]*)$">
+    Require all denied
+</FilesMatch>

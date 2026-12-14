@@ -15,14 +15,14 @@ $tanggalSelesai = $item['tanggal_selesai'] ?? null;
 $linkPendukung = trim((string) ($item['link_pendukung'] ?? ''));
 $buktiPath = trim((string) ($item['bukti_path'] ?? ''));
 
-$fileUrl = $buktiPath !== ''
-    ? '/' . ltrim($buktiPath, '/')
+$buktiUrl = $buktiPath !== ''
+    ? url('/' . ltrim($buktiPath, '/'))
     : '';
 
-$extension = strtolower(pathinfo($buktiPath, PATHINFO_EXTENSION));
+$ekstensiBukti = strtolower(pathinfo($buktiPath, PATHINFO_EXTENSION));
 
-$isGambar = in_array($extension, ['jpg', 'jpeg', 'png', 'webp'], true);
-$isPdf = $extension === 'pdf';
+$isGambar = in_array($ekstensiBukti, ['jpg', 'jpeg', 'png', 'webp'], true);
+$isPdf = $ekstensiBukti === 'pdf';
 
 $isOtomatis = !empty($item['is_otomatis']);
 
@@ -63,7 +63,7 @@ $isPdf = $ekstensiBukti === 'pdf';
 
 ?>
 
-<main class="min-h-screen bg-slate-50 pt-20 lg:ml-64">
+<main class="min-h-screen pt-20 bg-slate-50 lg:ml-64">
 
     <div class="px-4 py-6 sm:px-6 lg:px-8">
 
@@ -73,7 +73,7 @@ $isPdf = $ekstensiBukti === 'pdf';
                 href="<?= e(url('/dashboard/mahasiswa/pengalaman')) ?>"
                 class="inline-flex items-center gap-2 text-sm font-medium text-gray-500 transition hover:text-blue-600">
 
-                <svg class="h-4 w-4" fill="none" stroke="currentColor"
+                <svg class="w-4 h-4" fill="none" stroke="currentColor"
                     viewBox="0 0 24 24">
                     <path stroke-linecap="round" stroke-linejoin="round"
                         stroke-width="2" d="m15 18-6-6 6-6" />
@@ -85,35 +85,35 @@ $isPdf = $ekstensiBukti === 'pdf';
         </div>
 
         <!-- HEADER DETAIL -->
-        <section class="mb-6 rounded-2xl border border-slate-200 bg-white p-6 shadow-sm">
+        <section class="p-6 mb-6 bg-white border shadow-sm rounded-2xl border-slate-200">
 
             <div class="flex flex-col gap-5 sm:flex-row sm:items-start">
 
-                <div class="flex h-14 w-14 shrink-0 items-center justify-center rounded-2xl bg-blue-50 text-lg font-bold uppercase text-blue-600">
+                <div class="flex items-center justify-center text-lg font-bold text-blue-600 uppercase h-14 w-14 shrink-0 rounded-2xl bg-blue-50">
                     <?= e(mb_strtoupper(mb_substr($jenisLabel, 0, 2))) ?>
                 </div>
 
-                <div class="min-w-0 flex-1">
+                <div class="flex-1 min-w-0">
 
-                    <div class="mb-3 flex flex-wrap items-center gap-2">
+                    <div class="flex flex-wrap items-center gap-2 mb-3">
 
-                        <span class="rounded-full bg-blue-50 px-3 py-1 text-xs font-semibold text-blue-700">
+                        <span class="px-3 py-1 text-xs font-semibold text-blue-700 rounded-full bg-blue-50">
                             <?= e($jenisLabel) ?>
                         </span>
 
                         <?php if ($isOtomatis): ?>
-                            <span class="rounded-full bg-emerald-50 px-3 py-1 text-xs font-semibold text-emerald-700">
+                            <span class="px-3 py-1 text-xs font-semibold rounded-full bg-emerald-50 text-emerald-700">
                                 Dari Sistem
                             </span>
                         <?php else: ?>
-                            <span class="rounded-full bg-slate-100 px-3 py-1 text-xs font-semibold text-slate-600">
+                            <span class="px-3 py-1 text-xs font-semibold rounded-full bg-slate-100 text-slate-600">
                                 Input Manual
                             </span>
                         <?php endif; ?>
 
                     </div>
 
-                    <h1 class="break-words text-2xl font-bold tracking-tight text-gray-900">
+                    <h1 class="text-2xl font-bold tracking-tight text-gray-900 break-words">
                         <?= e($posisi) ?>
                     </h1>
 
@@ -132,7 +132,7 @@ $isPdf = $ekstensiBukti === 'pdf';
                         href="<?= e(url('/dashboard/mahasiswa/pengalaman/edit/' . abs((int) ($item['id'] ?? 0)))) ?>"
                         class="inline-flex shrink-0 items-center justify-center gap-2 rounded-xl border border-slate-200 px-4 py-2.5 text-sm font-semibold text-gray-700 transition hover:bg-slate-50">
 
-                        <svg class="h-4 w-4" fill="none" stroke="currentColor"
+                        <svg class="w-4 h-4" fill="none" stroke="currentColor"
                             viewBox="0 0 24 24">
                             <path stroke-linecap="round" stroke-linejoin="round"
                                 stroke-width="2"
@@ -148,7 +148,7 @@ $isPdf = $ekstensiBukti === 'pdf';
         </section>
 
         <!-- INFORMASI PENGALAMAN -->
-        <section class="mb-6 rounded-2xl border border-slate-200 bg-white p-6 shadow-sm">
+        <section class="p-6 mb-6 bg-white border shadow-sm rounded-2xl border-slate-200">
 
             <h2 class="text-lg font-bold text-gray-900">
                 Informasi Pengalaman
@@ -158,10 +158,10 @@ $isPdf = $ekstensiBukti === 'pdf';
                 Informasi lengkap mengenai pengalaman yang kamu miliki.
             </p>
 
-            <div class="mt-6 grid gap-6 sm:grid-cols-2">
+            <div class="grid gap-6 mt-6 sm:grid-cols-2">
 
                 <div>
-                    <p class="text-xs font-semibold uppercase tracking-wider text-gray-400">
+                    <p class="text-xs font-semibold tracking-wider text-gray-400 uppercase">
                         Jenis Pengalaman
                     </p>
                     <p class="mt-2 text-sm font-medium text-gray-800">
@@ -170,7 +170,7 @@ $isPdf = $ekstensiBukti === 'pdf';
                 </div>
 
                 <div>
-                    <p class="text-xs font-semibold uppercase tracking-wider text-gray-400">
+                    <p class="text-xs font-semibold tracking-wider text-gray-400 uppercase">
                         Posisi / Peran
                     </p>
                     <p class="mt-2 text-sm font-medium text-gray-800">
@@ -179,7 +179,7 @@ $isPdf = $ekstensiBukti === 'pdf';
                 </div>
 
                 <div>
-                    <p class="text-xs font-semibold uppercase tracking-wider text-gray-400">
+                    <p class="text-xs font-semibold tracking-wider text-gray-400 uppercase">
                         Instansi
                     </p>
                     <p class="mt-2 text-sm font-medium text-gray-800">
@@ -188,7 +188,7 @@ $isPdf = $ekstensiBukti === 'pdf';
                 </div>
 
                 <div>
-                    <p class="text-xs font-semibold uppercase tracking-wider text-gray-400">
+                    <p class="text-xs font-semibold tracking-wider text-gray-400 uppercase">
                         Lokasi
                     </p>
                     <p class="mt-2 text-sm font-medium text-gray-800">
@@ -197,7 +197,7 @@ $isPdf = $ekstensiBukti === 'pdf';
                 </div>
 
                 <div>
-                    <p class="text-xs font-semibold uppercase tracking-wider text-gray-400">
+                    <p class="text-xs font-semibold tracking-wider text-gray-400 uppercase">
                         Tanggal Mulai
                     </p>
                     <p class="mt-2 text-sm font-medium text-gray-800">
@@ -206,7 +206,7 @@ $isPdf = $ekstensiBukti === 'pdf';
                 </div>
 
                 <div>
-                    <p class="text-xs font-semibold uppercase tracking-wider text-gray-400">
+                    <p class="text-xs font-semibold tracking-wider text-gray-400 uppercase">
                         Tanggal Selesai
                     </p>
                     <p class="mt-2 text-sm font-medium text-gray-800">
@@ -219,16 +219,16 @@ $isPdf = $ekstensiBukti === 'pdf';
         </section>
 
         <!-- DESKRIPSI -->
-        <section class="mb-6 rounded-2xl border border-slate-200 bg-white p-6 shadow-sm">
+        <section class="p-6 mb-6 bg-white border shadow-sm rounded-2xl border-slate-200">
 
             <h2 class="text-lg font-bold text-gray-900">
                 Deskripsi Pengalaman
             </h2>
 
-            <div class="mt-4 rounded-xl bg-slate-50 p-5">
+            <div class="p-5 mt-4 rounded-xl bg-slate-50">
 
                 <?php if ($deskripsi !== ''): ?>
-                    <p class="whitespace-pre-line break-words text-sm leading-7 text-gray-600"><?= e($deskripsi) ?></p>
+                    <p class="text-sm leading-7 text-gray-600 break-words whitespace-pre-line"><?= e($deskripsi) ?></p>
                 <?php else: ?>
                     <p class="text-sm italic text-gray-400">
                         Belum ada deskripsi pengalaman.
@@ -240,7 +240,7 @@ $isPdf = $ekstensiBukti === 'pdf';
         </section>
 
         <!-- LINK PENDUKUNG -->
-        <section class="mb-6 rounded-2xl border border-slate-200 bg-white p-6 shadow-sm">
+        <section class="p-6 mb-6 bg-white border shadow-sm rounded-2xl border-slate-200">
 
             <h2 class="text-lg font-bold text-gray-900">
                 Link Pendukung
@@ -252,11 +252,11 @@ $isPdf = $ekstensiBukti === 'pdf';
                     href="<?= e($linkPendukung) ?>"
                     target="_blank"
                     rel="noopener noreferrer"
-                    class="mt-4 inline-flex items-center gap-2 break-all text-sm font-medium text-blue-600 hover:text-blue-700">
+                    class="inline-flex items-center gap-2 mt-4 text-sm font-medium text-blue-600 break-all hover:text-blue-700">
 
                     <?= e($linkPendukung) ?>
 
-                    <svg class="h-4 w-4 shrink-0" fill="none" stroke="currentColor"
+                    <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor"
                         viewBox="0 0 24 24">
                         <path stroke-linecap="round" stroke-linejoin="round"
                             stroke-width="2"
@@ -276,7 +276,7 @@ $isPdf = $ekstensiBukti === 'pdf';
         </section>
 
         <!-- BUKTI PENGALAMAN -->
-        <section class="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm">
+        <section class="p-6 bg-white border shadow-sm rounded-2xl border-slate-200">
 
             <h2 class="text-lg font-bold text-gray-900">
                 Bukti Pengalaman
@@ -299,7 +299,7 @@ $isPdf = $ekstensiBukti === 'pdf';
                         <button
                             type="button"
                             onclick="openBuktiModal()"
-                            class="block w-full cursor-zoom-in text-left">
+                            class="block w-full text-left cursor-zoom-in">
                             <img
                                 src="<?= e($gambarUrl) ?>"
                                 alt="Bukti pengalaman"
@@ -312,7 +312,7 @@ $isPdf = $ekstensiBukti === 'pdf';
 
                 <?php elseif ($isPdf): ?>
 
-                    <div class="mt-5 overflow-hidden rounded-xl border border-slate-200 bg-white">
+                    <div class="mt-5 overflow-hidden bg-white border rounded-xl border-slate-200">
                         <iframe
                             src="<?= e($fileUrl) ?>"
                             title="Dokumen bukti pengalaman"
@@ -328,19 +328,19 @@ $isPdf = $ekstensiBukti === 'pdf';
 
                 <?php endif; ?> -->
 
-                <a
-                    href="<?= e($fileUrl) ?>"
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    class="mt-4 inline-flex items-center gap-2 rounded-xl border border-slate-200 px-4 py-2.5 text-sm font-semibold text-gray-700 transition hover:bg-slate-50">
-                    Buka File Bukti
-                </a>
+                    <a
+                        href="<?= e($buktiUrl) ?>"
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        class="mt-4 inline-flex items-center gap-2 rounded-xl border border-slate-200 px-4 py-2.5 text-sm font-semibold text-gray-700 transition hover:bg-slate-50">
+                        Buka File Bukti
+                    </a>
 
                 </div>
 
             <?php else: ?>
 
-                <div class="mt-5 rounded-xl border border-dashed border-slate-300 bg-slate-50 px-5 py-10 text-center">
+                <div class="px-5 py-10 mt-5 text-center border border-dashed rounded-xl border-slate-300 bg-slate-50">
 
                     <p class="text-sm font-medium text-gray-500">
                         Belum ada bukti pengalaman yang dilampirkan.
